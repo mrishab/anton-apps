@@ -3,32 +3,23 @@ host_app_dir: /var/server/anton/apps
 host_data_dir: /mnt/external_hdd
 enabled_apps:
   - affine
-  - bentopdf
   - cadvisor
-  - codeserver
   - ddns
   - deluge
+  - dockovpn
   - duplicati
+  - flaresolverr
   - ghost
   - grafana
   - hermes
-  - homarr
   - immich
   - jenkins
-  - jupyter
+  - kokoro-tts
   - mediaserver
   - nextcloud
-  - ollama
   - ombi
-  - open-webui
+  - openreader
   - plex
   - prowlarr
   - reverse-proxy
-  - sftpgo
   - sonarqube
-  - stirling-pdf
-  - tautulli
-  - upsnap
-
-blocked_env_sync_apps:
-  # - cloudflared
