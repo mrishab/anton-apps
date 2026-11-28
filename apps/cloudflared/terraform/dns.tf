@@ -102,30 +102,12 @@ resource "cloudflare_record" "cloudville_spf" {
 #   - blog subdomain -> Cloudflare Tunnel (Ghost)
 # ─────────────────────────────────────────────────────────────────────────────
 
-# Root domain → GitHub Pages app
-resource "cloudflare_record" "rishabmanocha_root_cname" {
-  zone_id = var.rishabmanocha_zone_id
-  name    = "@"
-  type    = "CNAME"
-  content = var.github_pages_target
-  proxied = false
-  ttl     = 1
-}
+# Root (@), www, and apps subdomains → GitHub Pages app
+resource "cloudflare_record" "rishabmanocha_github_pages_cname" {
+  for_each = toset(["@", "www", "apps"])
 
-# www subdomain → GitHub Pages app
-resource "cloudflare_record" "rishabmanocha_www_cname" {
   zone_id = var.rishabmanocha_zone_id
-  name    = "www"
-  type    = "CNAME"
-  content = var.github_pages_target
-  proxied = false
-  ttl     = 1
-}
-
-# Apps subdomain → GitHub Pages app
-resource "cloudflare_record" "rishabmanocha_apps_cname" {
-  zone_id = var.rishabmanocha_zone_id
-  name    = "apps"
+  name    = each.value
   type    = "CNAME"
   content = var.github_pages_target
   proxied = false

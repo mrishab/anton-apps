@@ -3,6 +3,8 @@ HOST_APP_DIR:=/var/server/anton/apps/reverse-proxy
 DOMAIN_1=cloudville.me
 DOMAIN_2=rishabmanocha.com
 
+.PHONY: start stop restart subdomain-1-delete-cert subdomain-2-delete-cert domain-2-delete-cert
+
 start:
 	docker compose up -d
 
@@ -31,11 +33,11 @@ domain-2-cert-setup:
 
 
 subdomain-1-delete-cert:
+	@test -n "$(SUBDOMAIN)" || (echo "SUBDOMAIN is required" && exit 1)
 	docker compose run --rm certbot delete --cert-name ${SUBDOMAIN}.${DOMAIN_1}
 
-subdmain-1-delete-cert: subdomain-1-delete-cert
-
 subdomain-2-delete-cert:
+	@test -n "$(SUBDOMAIN)" || (echo "SUBDOMAIN is required" && exit 1)
 	docker compose run --rm certbot delete --cert-name ${SUBDOMAIN}.${DOMAIN_2}
 
 domain-2-delete-cert:

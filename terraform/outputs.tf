@@ -15,22 +15,17 @@ output "rishabmanocha_zone_id" {
 
 output "rishabmanocha_root_dns" {
   description = "Root domain DNS record pointing to GitHub Pages app"
-  value       = cloudflare_record.rishabmanocha_root_cname.hostname
+  value       = cloudflare_record.rishabmanocha_github_pages_cname["@"].hostname
 }
 
 output "rishabmanocha_www_dns" {
   description = "WWW subdomain DNS record pointing to GitHub Pages app"
-  value       = cloudflare_record.rishabmanocha_www_cname.hostname
+  value       = cloudflare_record.rishabmanocha_github_pages_cname["www"].hostname
 }
 
 output "rishabmanocha_apps_dns" {
   description = "Apps subdomain DNS record pointing to GitHub Pages app"
-  value       = cloudflare_record.rishabmanocha_apps_cname.hostname
-}
-
-output "rishabmanocha_blog_dns" {
-  description = "Blog DNS record pointing to private server IP"
-  value       = cloudflare_record.rishabmanocha_blog_a.hostname
+  value       = cloudflare_record.rishabmanocha_github_pages_cname["apps"].hostname
 }
 
 output "rishabmanocha_wildcard_dns" {

@@ -4,7 +4,8 @@
 # Configures Cloudflare DNS records for both domains:
 #   - Primary domain: Wildcard (*), root (@) proxied = true, ovpn proxied = false
 #   - Personal domain: Root (@), www, and apps CNAMEs to GitHub Pages (proxied = false);
-#     blog A record (proxied = true); wildcard (*) A record (proxied = true)
+#     wildcard (*) A record (proxied = true); blog is tunnel-backed and owned by
+#     apps/cloudflared/terraform/dns.tf
 #   - MX records for Namecheap email forwarding
 #   - TXT records for SPF / Mailgun
 # ─────────────────────────────────────────────────────────────────────────────
@@ -104,19 +105,9 @@ resource "cloudflare_record" "cloudville_spf" {
 # ─────────────────────────────────────────────────────────────────────────────
 # DNS Records — personal domain
 #   - Root (@), www, and apps subdomains -> GitHub Pages app
-#   - blog subdomain -> Origin Public IP (proxied)
 #   - Wildcard (*) -> Origin Public IP (proxied)
+#   - blog subdomain -> Cloudflare Tunnel (owned by apps/cloudflared/terraform/dns.tf)
 # ─────────────────────────────────────────────────────────────────────────────
-
-# Blog subdomain A record: blog.${var.rishabmanocha_domain} -> Origin Public IP
-resource "cloudflare_record" "rishabmanocha_blog_a" {
-  zone_id = var.rishabmanocha_zone_id
-  name    = "blog"
-  type    = "A"
-  content = var.server_public_ip
-  proxied = true
-  ttl     = 1
-}
 
 # Wildcard A record: *.${var.rishabmanocha_domain} -> Origin Public IP
 resource "cloudflare_record" "rishabmanocha_wildcard_a" {
@@ -128,30 +119,12 @@ resource "cloudflare_record" "rishabmanocha_wildcard_a" {
   ttl     = 1
 }
 
-# Root domain CNAME record: ${var.rishabmanocha_domain} -> GitHub Pages app
-resource "cloudflare_record" "rishabmanocha_root_cname" {
-  zone_id = var.rishabmanocha_zone_id
-  name    = "@"
-  type    = "CNAME"
-  content = var.github_pages_target
-  proxied = false
-  ttl     = 1
-}
+# Root (@), www, and apps subdomain CNAMEs -> GitHub Pages app
+resource "cloudflare_record" "rishabmanocha_github_pages_cname" {
+  for_each = toset(["@", "www", "apps"])
 
-# www subdomain CNAME: www.${var.rishabmanocha_domain} -> GitHub Pages app
-resource "cloudflare_record" "rishabmanocha_www_cname" {
   zone_id = var.rishabmanocha_zone_id
-  name    = "www"
-  type    = "CNAME"
-  content = var.github_pages_target
-  proxied = false
-  ttl     = 1
-}
-
-# apps subdomain CNAME: apps.${var.rishabmanocha_domain} -> GitHub Pages app
-resource "cloudflare_record" "rishabmanocha_apps_cname" {
-  zone_id = var.rishabmanocha_zone_id
-  name    = "apps"
+  name    = each.value
   type    = "CNAME"
   content = var.github_pages_target
   proxied = false
