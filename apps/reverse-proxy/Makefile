@@ -1,5 +1,7 @@
 HOST=anton
 HOST_APP_DIR:=/var/server/anton/apps/reverse-proxy
+DOMAIN_1=cloudville.me
+DOMAIN_2=rishabmanocha.com
 
 setup-subdomain:
 	ssh ${HOST} "cd ${HOST_APP_DIR} && make subdomain-1-cert-setup SUBDOMAIN=${SUBDOMAIN} && make restart"
@@ -8,24 +10,23 @@ cert-renew:
 	docker compose run --rm certbot renew
 
 subdomain-1-cert-setup:
-	docker compose run --rm  certbot certonly --webroot --webroot-path /var/www/certbot/ -d ${SUBDOMAIN}.cloudville.me
+	docker compose run --rm  certbot certonly --webroot --webroot-path /var/www/certbot/ -d ${SUBDOMAIN}.${DOMAIN_1}
 
 subdomain-2-cert-setup:
-	docker compose run --rm  certbot certonly --webroot --webroot-path /var/www/certbot/ -d ${SUBDOMAIN}.rishabmanocha.com
+	docker compose run --rm  certbot certonly --webroot --webroot-path /var/www/certbot/ -d ${SUBDOMAIN}.${DOMAIN_2}
 
 domain-1-cert-setup:
-	docker compose run --rm  certbot certonly --webroot --webroot-path /var/www/certbot/ -d cloudville.me
+	docker compose run --rm  certbot certonly --webroot --webroot-path /var/www/certbot/ -d ${DOMAIN_1}
 
 domain-2-cert-setup:
-	docker compose run --rm  certbot certonly --webroot --webroot-path /var/www/certbot/ -d rishabmanocha.com
+	docker compose run --rm  certbot certonly --webroot --webroot-path /var/www/certbot/ -d ${DOMAIN_2}
 
 
 subdmain-1-delete-cert:
-	docker compose run --rm certbot delete --cert-name ${SUBDOMAIN}.cloudville.me
+	docker compose run --rm certbot delete --cert-name ${SUBDOMAIN}.${DOMAIN_1}
 
 init-certs:
 	ssh ${HOST} "cd ${HOST_APP_DIR} && ./init-certs.sh"
 
 delete-cert:
-	docker compose run --rm certbot delete --cert-name mrishab.io
-	docker compose run --rm certbot delete --cert-name ghost.mrishab.io
+	# Remove this target or update with actual cert names from DOMAIN_1 / DOMAIN_2

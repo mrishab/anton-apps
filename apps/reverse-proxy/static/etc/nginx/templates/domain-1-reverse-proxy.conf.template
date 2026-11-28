@@ -514,6 +514,22 @@ server {
   }
 }
 
+# server {
+#   listen 443 ssl;
+#   listen [::]:443 ssl;
+#   server_name metabase.${DOMAIN_1};
+
+#   ssl_certificate /etc/nginx/ssl/live/metabase.${DOMAIN_1}/fullchain.pem;
+#   ssl_certificate_key /etc/nginx/ssl/live/metabase.${DOMAIN_1}/privkey.pem;
+
+#   location / {
+#     proxy_pass http://${HOST_IP}:${METABASE_WEB_PORT};
+#     include snippets/header-params.conf;
+#     include snippets/websocket.conf;
+#     proxy_set_header X-Forwarded-Proto $scheme;
+#   }
+# }
+
 server {
   listen 443 ssl;
   listen [::]:443 ssl;
@@ -674,6 +690,42 @@ server {
 
   location /ghost {
     proxy_pass http://${HOST_IP}:${GHOST_PORT}/ghost;
+    include snippets/header-params.conf;
+    include snippets/websocket.conf;
+  }
+}
+
+server {
+  listen 443 ssl;
+  listen [::]:443 ssl;
+  server_name openreader.${DOMAIN_1};
+
+  ssl_certificate /etc/nginx/ssl/live/openreader.${DOMAIN_1}/fullchain.pem;
+  ssl_certificate_key /etc/nginx/ssl/live/openreader.${DOMAIN_1}/privkey.pem;
+
+  location /v1/tts-playback {
+    proxy_pass http://${HOST_IP}:${OPENREADER_PLAYBACK_PORT};
+    include snippets/header-params.conf;
+    include snippets/websocket.conf;
+  }
+
+  location / {
+    proxy_pass http://${HOST_IP}:${OPENREADER_WEB_PORT};
+    include snippets/header-params.conf;
+    include snippets/websocket.conf;
+  }
+}
+
+server {
+  listen 443 ssl;
+  listen [::]:443 ssl;
+  server_name kokoro-tts.${DOMAIN_1};
+
+  ssl_certificate /etc/nginx/ssl/live/kokoro-tts.${DOMAIN_1}/fullchain.pem;
+  ssl_certificate_key /etc/nginx/ssl/live/kokoro-tts.${DOMAIN_1}/privkey.pem;
+
+  location / {
+    proxy_pass http://${HOST_IP}:${KOKORO_TTS_PORT};
     include snippets/header-params.conf;
     include snippets/websocket.conf;
   }
