@@ -632,6 +632,18 @@ app_configs:
     restart_on_deploy: true
     dirs:
       - { path: "{{ host_data_dir }}/wikijs/db", mode: "0700" }
+  minio:
+    ports:
+      - { port: 9000, proto: any }
+      - { port: 9001, proto: any }
+    restart_on_deploy: true
+    dirs:
+      - {
+          path: "{{ host_data_dir }}/minio/data",
+          owner: "{{ primary_owner }}",
+          group: "{{ primary_owner }}",
+          mode: "0700",
+        }
   vikunja:
     ports:
       - { port: 3456, proto: any }
