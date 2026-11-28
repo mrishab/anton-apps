@@ -3,13 +3,27 @@ services:
     image: ghcr.io/usememos/memos:v0.30.0
     container_name: memos
     restart: unless-stopped
+    # Official image ignores PUID/PGID env vars — run as the Ansible-managed
+    # user via Docker's user: directive instead.
+    user: "${APP_PUID}:${APP_PGID}"
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
     environment:
       MEMOS_DRIVER: ${MEMOS_DRIVER}
       MEMOS_MODE: ${MEMOS_MODE}
       TZ: ${HOST_TZ}
-      PUID: ${APP_PUID}
-      PGID: ${APP_PGID}
     volumes:
+      # Backups: MEMOS_DRIVER=sqlite writes a live SQLite DB — back up with
+      # `sqlite3 /var/opt/memos/memos_prod.db ".backup ..."` or pause the
+      # container instead of raw rsync/tar.
       - ${MEMOS_MOUNT_DIR}:/var/opt/memos
     ports:
-      - ${MEMOS_WEB_PORT}:5230
+      # Loopback only — fronted by the reverse proxy / Cloudflare Tunnel.
+      - 127.0.0.1:${MEMOS_WEB_PORT}:5230
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:5230/healthz >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
