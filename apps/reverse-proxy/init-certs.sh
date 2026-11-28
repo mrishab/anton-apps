@@ -40,6 +40,7 @@ make subdomain-1-cert-setup SUBDOMAIN=postiz &&\
 make subdomain-1-cert-setup SUBDOMAIN=immich &&\
 make subdomain-1-cert-setup SUBDOMAIN=affine &&\
 make subdomain-1-cert-setup SUBDOMAIN=n8n &&\
+make subdomain-1-cert-setup SUBDOMAIN=metabase &&\
 make subdomain-1-cert-setup SUBDOMAIN=threadfin &&\
 make subdomain-1-cert-setup SUBDOMAIN=epg &&\
 make subdomain-1-cert-setup SUBDOMAIN=upsnap &&\
@@ -49,6 +50,8 @@ make subdomain-1-cert-setup SUBDOMAIN=stirlingpdf &&\
 make subdomain-1-cert-setup SUBDOMAIN=homarr &&\
 make subdomain-1-cert-setup SUBDOMAIN=hermes &&\
 make subdomain-1-cert-setup SUBDOMAIN=ghost &&\
+make subdomain-1-cert-setup SUBDOMAIN=openreader &&\
+make subdomain-1-cert-setup SUBDOMAIN=kokoro-tts &&\
 
 make domain-2-cert-setup &&\
 

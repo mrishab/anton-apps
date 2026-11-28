@@ -15,19 +15,21 @@ enabled_apps:
   - duplicati
   - elk
   - epg
+  - flaresolverr
   - freshrss
   - ghost
   - grafana
   - hermes
   - homarr
   - immich
-  - jellyfin
   - jenkins
   - jupyter
+  - kokoro-tts
   - lazylibrarian
   - lb
   - mediaserver
   - minio
+  - metabase
   - n8n
   - nextcloud
   - nexus
@@ -35,6 +37,7 @@ enabled_apps:
   - ollama
   - ombi
   - open-webui
+  - openreader
   - pgadmin
   - plex
   - postiz
@@ -47,6 +50,5 @@ enabled_apps:
   - tautulli
   - threadfin
   - upsnap
+  - vikunja
   - wikijs
-
-blocked_env_sync_apps:
