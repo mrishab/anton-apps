@@ -28,6 +28,7 @@ enabled_apps:
   - lazylibrarian
   - lb
   - mediaserver
+  - memos
   - metabase
   - n8n
   - nextcloud
