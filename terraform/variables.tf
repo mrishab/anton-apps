@@ -69,3 +69,13 @@ variable "allowed_countries" {
   type        = list(string)
   default     = ["US", "CA", "IN", "GB"]
 }
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Cloudflare Zero Trust Access
+# ─────────────────────────────────────────────────────────────────────────────
+
+variable "access_allowed_emails" {
+  description = "List of email addresses authorized to access protected *.cloudville.me apps via Cloudflare Access"
+  type        = list(string)
+  default     = []
+}

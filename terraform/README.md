@@ -33,6 +33,9 @@ Local Docker Applications
    - Your local reverse proxy (Traefik/Nginx) terminates TLS using Let's Encrypt certificates (e.g. via DNS-01 challenge or HTTP-01 challenge).
 3. **Web Application Firewall (WAF)**:
    - Rulesets limit inbound traffic to allowed country codes (`US`, `CA`, `IN`) and block malicious crawlers/AI bots.
+4. **Cloudflare Zero Trust Access (`access.tf`)**:
+   - Protects all `*.<your-cloudville-domain>` subdomains by default with a wildcard Access Application requiring login via `access_allowed_emails`.
+   - Publicly shared apps (`plex`, `ombi`, `nextcloud`, `immich`, `jellyfin`) are explicitly marked `public = true` and given a `bypass` Access policy.
 
 ## Getting Started
 
