@@ -1,0 +1,37 @@
+services:
+  vaultwarden:
+    image: vaultwarden/server:1.37.1
+    container_name: vaultwarden
+    restart: unless-stopped
+    # Official image ignores PUID/PGID env vars — run as the Ansible-managed
+    # user via Docker's user: directive instead.
+    user: "${APP_PUID}:${APP_PGID}"
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    environment:
+      TZ: ${HOST_TZ}
+      DOMAIN: ${VAULTWARDEN_DOMAIN}
+      # Unset/empty disables /admin. Prefer an Argon2id PHC hash
+      # (`docker run --rm -it vaultwarden/server /vaultwarden hash`);
+      # escape any $ in the hash as $$ in .env so Compose does not interpolate it.
+      ADMIN_TOKEN: ${VAULTWARDEN_ADMIN_TOKEN:-}
+      # Fail closed: unset/empty would enable open registration.
+      SIGNUPS_ALLOWED: ${VAULTWARDEN_SIGNUPS_ALLOWED:-false}
+      # Track real client IPs behind the reverse proxy / Cloudflare
+      # (set to CF-Connecting-IP if Cloudflare proxies this domain).
+      IP_HEADER: X-Forwarded-For
+    volumes:
+      # Backups: the live SQLite DB + WAL files need `sqlite3 /data/db.sqlite3
+      # ".backup ..."` (or a stopped-container copy) rather than raw rsync/tar.
+      - ${VAULTWARDEN_DATA_MOUNT_DIR}:/data
+    ports:
+      # Loopback only — needs HTTPS, so front it with an internal-only
+      # TLS reverse proxy (plain-HTTP LAN access breaks the web vault).
+      - 127.0.0.1:${VAULTWARDEN_WEB_PORT}:80
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/alive"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s

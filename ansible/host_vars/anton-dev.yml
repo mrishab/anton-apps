@@ -49,5 +49,6 @@ enabled_apps:
   - tautulli
   - threadfin
   - upsnap
+  - vaultwarden
   - vikunja
   - wikijs
