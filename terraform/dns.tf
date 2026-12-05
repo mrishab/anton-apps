@@ -2,8 +2,10 @@
 # DNS Records
 #
 # Configures Cloudflare DNS records for both domains:
-#   - Wildcard A records (*.domain) and Root A records (@) with proxied = true
-#   - www CNAME records with proxied = true
+#   - Primary domain: Wildcard (*), root (@) proxied = true, ovpn proxied = false
+#   - Personal domain: Root (@), www, and apps CNAMEs to GitHub Pages (proxied = false);
+#     wildcard (*) A record (proxied = true); blog is tunnel-backed and owned by
+#     apps/cloudflared/terraform/dns.tf
 #   - MX records for Namecheap email forwarding
 #   - TXT records for SPF / Mailgun
 # ─────────────────────────────────────────────────────────────────────────────
@@ -101,7 +103,10 @@ resource "cloudflare_record" "cloudville_spf" {
 # ═════════════════════════════════════════════════════════════════════════════
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Wildcard & Root A Records — personal domain
+# DNS Records — personal domain
+#   - Root (@), www, and apps subdomains -> GitHub Pages app
+#   - Wildcard (*) -> Origin Public IP (proxied)
+#   - blog subdomain -> Cloudflare Tunnel (owned by apps/cloudflared/terraform/dns.tf)
 # ─────────────────────────────────────────────────────────────────────────────
 
 # Wildcard A record: *.${var.rishabmanocha_domain} -> Origin Public IP
@@ -114,23 +119,15 @@ resource "cloudflare_record" "rishabmanocha_wildcard_a" {
   ttl     = 1
 }
 
-# Root domain A record: ${var.rishabmanocha_domain} -> Origin Public IP
-resource "cloudflare_record" "rishabmanocha_root_a" {
-  zone_id = var.rishabmanocha_zone_id
-  name    = "@"
-  type    = "A"
-  content = var.server_public_ip
-  proxied = true
-  ttl     = 1
-}
+# Root (@), www, and apps subdomain CNAMEs -> GitHub Pages app
+resource "cloudflare_record" "rishabmanocha_github_pages_cname" {
+  for_each = toset(["@", "www", "apps"])
 
-# www subdomain CNAME
-resource "cloudflare_record" "rishabmanocha_www_cname" {
   zone_id = var.rishabmanocha_zone_id
-  name    = "www"
+  name    = each.value
   type    = "CNAME"
-  content = var.rishabmanocha_domain
-  proxied = true
+  content = var.github_pages_target
+  proxied = false
   ttl     = 1
 }
 

@@ -6,8 +6,11 @@ cloudflare_api_token  = ""
 cloudville_zone_id    = ""
 rishabmanocha_zone_id = ""
 
+# Domains — required (no defaults; terraform fails fast if unset)
+cloudville_domain    = "cloudville.me"
+rishabmanocha_domain = "rishabmanocha.com"
+github_pages_target  = "username.github.io"
+
 # Optional overrides (defaults shown)
 # tunnel_name          = "Anton Apps"
 # origin_ip            = "172.17.0.1"
-# cloudville_domain    = "<your-domain>"
-# rishabmanocha_domain = "<your-domain>"

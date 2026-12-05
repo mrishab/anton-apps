@@ -13,6 +13,21 @@ output "rishabmanocha_zone_id" {
   value       = var.rishabmanocha_zone_id
 }
 
+output "rishabmanocha_root_dns" {
+  description = "Root domain DNS record pointing to GitHub Pages app"
+  value       = cloudflare_record.rishabmanocha_github_pages_cname["@"].hostname
+}
+
+output "rishabmanocha_www_dns" {
+  description = "WWW subdomain DNS record pointing to GitHub Pages app"
+  value       = cloudflare_record.rishabmanocha_github_pages_cname["www"].hostname
+}
+
+output "rishabmanocha_apps_dns" {
+  description = "Apps subdomain DNS record pointing to GitHub Pages app"
+  value       = cloudflare_record.rishabmanocha_github_pages_cname["apps"].hostname
+}
+
 output "rishabmanocha_wildcard_dns" {
   description = "Wildcard DNS record for personal domain"
   value       = cloudflare_record.rishabmanocha_wildcard_a.hostname

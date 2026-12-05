@@ -6,3 +6,8 @@ server_public_ip      = "73.0.0.1" # Replace with your server's current public I
 ssl_mode              = "strict"  # Full (Strict) mode
 allowed_countries     = ["US", "CA", "IN", "GB"]
 access_allowed_emails = ["you@example.com"]
+# Required (no default; terraform fails fast if unset)
+github_pages_target   = "username.github.io"
+# Optional overrides (defaults shown)
+# cloudville_domain    = "cloudville.me"
+# rishabmanocha_domain = "rishabmanocha.com"

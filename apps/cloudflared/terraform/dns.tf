@@ -98,22 +98,26 @@ resource "cloudflare_record" "cloudville_spf" {
 
 # ─────────────────────────────────────────────────────────────────────────────
 # CNAME Records — secondary domain
+#   - Root (@), www, and apps subdomains -> GitHub Pages app
+#   - blog subdomain -> Cloudflare Tunnel (Ghost)
 # ─────────────────────────────────────────────────────────────────────────────
 
-# Root domain → Ghost (port 2368)
-resource "cloudflare_record" "rishabmanocha_root_cname" {
+# Root (@), www, and apps subdomains → GitHub Pages app
+resource "cloudflare_record" "rishabmanocha_github_pages_cname" {
+  for_each = toset(["@", "www", "apps"])
+
   zone_id = var.rishabmanocha_zone_id
-  name    = "@"
+  name    = each.value
   type    = "CNAME"
-  content = local.tunnel_cname
-  proxied = true
+  content = var.github_pages_target
+  proxied = false
   ttl     = 1
 }
 
-# www subdomain
-resource "cloudflare_record" "rishabmanocha_www_cname" {
+# Blog subdomain → Ghost (port 2368)
+resource "cloudflare_record" "rishabmanocha_blog_cname" {
   zone_id = var.rishabmanocha_zone_id
-  name    = "www"
+  name    = "blog"
   type    = "CNAME"
   content = local.tunnel_cname
   proxied = true
