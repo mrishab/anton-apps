@@ -3,15 +3,7 @@ HOST_APP_DIR:=/var/server/anton/apps/reverse-proxy
 DOMAIN_1=cloudville.me
 DOMAIN_2=rishabmanocha.com
 
-.PHONY: start stop restart subdomain-1-delete-cert subdomain-2-delete-cert domain-2-delete-cert
-
-start:
-	docker compose up -d
-
-stop:
-	docker compose down
-
-restart: stop start
+.PHONY: subdomain-1-delete-cert subdomain-2-delete-cert domain-2-delete-cert
 
 setup-subdomain:
 	ssh ${HOST} "cd ${HOST_APP_DIR} && make subdomain-1-cert-setup SUBDOMAIN=${SUBDOMAIN} && make restart"
