@@ -68,12 +68,6 @@ docker compose up -d
 
 The Makefile provides commands to manage certificates and subdomains:
 
-### Lifecycle Management
-
-- `make start`: Start the reverse proxy container via Docker Compose.
-- `make stop`: Stop the reverse proxy container.
-- `make restart`: Restart the reverse proxy (runs `stop` then `start` to re-process envsubst templates).
-
 ### Certificate Management
 
 - `make init-certs`: SSH into the server and run the full certificate initialization script (`init-certs.sh`).
