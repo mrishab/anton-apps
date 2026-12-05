@@ -1,8 +1,11 @@
 services:
     cadvisor:
-        image: gcr.io/cadvisor/cadvisor:v0.55.1
+        image: ghcr.io/google/cadvisor:v0.61.1
         container_name: cadvisor
         restart: unless-stopped
+        command:
+            - --housekeeping_interval=30s
+            - --max_housekeeping_interval=60s
         ports:
             - ${CADVISOR_UI_PORT}:8080
         volumes:

@@ -42,3 +42,13 @@ output "ssl_mode" {
   description = "Cloudflare SSL/TLS mode"
   value       = var.ssl_mode
 }
+
+output "public_apps" {
+  description = "Apps on *.cloudville.me exposed to the public (bypassing Cloudflare Access)"
+  value       = keys(local.public_apps)
+}
+
+output "protected_apps" {
+  description = "Apps on *.cloudville.me protected by Cloudflare Access"
+  value       = keys(local.protected_apps)
+}
