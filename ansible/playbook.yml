@@ -166,6 +166,15 @@
         create: yes
         state: present
 
+    - name: Schedule deluge restart every 6 hours
+      ansible.builtin.cron:
+        name: "Restart deluge every 6 hours"
+        user: "{{ host_user }}"
+        minute: "0"
+        hour: "*/6"
+        job: "cd {{ host_app_dir }} && make restart APPS=deluge"
+        state: "{{ 'present' if 'deluge' in enabled_apps else 'absent' }}"
+
   handlers:
     - name: Restart app
       command: "make reset APPS={{ item.item }}"
