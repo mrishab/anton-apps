@@ -9,6 +9,12 @@ services:
       SONAR_JDBC_URL: jdbc:${SONARQUBE_DB_TYPE}://${SONARQUBE_DB_HOST}:${SONARQUBE_DB_PORT}/${SONARQUBE_DB_NAME}
       SONAR_JDBC_USERNAME: ${SONARQUBE_DB_USER}
       SONAR_JDBC_PASSWORD: ${SONARQUBE_DB_PASS}
+      # Authentik forward-auth header SSO (mapped by Nginx snippets/authentik-sonarqube.conf)
+      SONAR_WEB_SSO_ENABLE: "true"
+      SONAR_WEB_SSO_LOGINHEADER: X-Forwarded-Login
+      SONAR_WEB_SSO_NAMEHEADER: X-Forwarded-Name
+      SONAR_WEB_SSO_EMAILHEADER: X-Forwarded-Email
+      SONAR_WEB_SSO_GROUPSHEADER: X-Forwarded-Groups
     volumes:
       - ${SONARQUBE_DATA_MOUNT_DIR}:/opt/sonarqube/data
       - ${SONARQUBE_EXTENSIONS_MOUNT_DIR}:/opt/sonarqube/extensions

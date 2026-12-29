@@ -1,0 +1,944 @@
+# yaml-language-server: $schema=https://goauthentik.io/blueprints/schema.json
+version: 1
+metadata:
+  name: "anton-apps SSO (OIDC + Embedded Proxy Outpost)"
+entries:
+  # ───────────────────────────────────────────────────────────────────────────
+  # Groups
+  # ───────────────────────────────────────────────────────────────────────────
+  - model: authentik_core.group
+    id: group_grafana_admins
+    identifiers:
+      name: "Grafana Admins"
+    attrs:
+      name: "Grafana Admins"
+      is_superuser: false
+
+  - model: authentik_core.group
+    id: group_grafana_editors
+    identifiers:
+      name: "Grafana Editors"
+    attrs:
+      name: "Grafana Editors"
+      is_superuser: false
+
+  # ───────────────────────────────────────────────────────────────────────────
+  # Native OAuth2 / OIDC Providers & Applications
+  # ───────────────────────────────────────────────────────────────────────────
+
+  # Grafana (enabled on anton)
+  - model: authentik_providers_oauth2.oauth2provider
+    id: provider_grafana
+    identifiers:
+      name: "grafana"
+    attrs:
+      name: "grafana"
+      client_type: "confidential"
+      client_id: !Env [AUTHENTIK_GRAFANA_CLIENT_ID, "grafana"]
+      client_secret: !Env [AUTHENTIK_GRAFANA_CLIENT_SECRET, ""]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+      signing_key: !Find [authentik_crypto.certificatekeypair, [name, "authentik Self-signed Certificate"]]
+      property_mappings:
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, "goauthentik.io/providers/oauth2/scope-openid"]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, "goauthentik.io/providers/oauth2/scope-email"]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, "goauthentik.io/providers/oauth2/scope-profile"]]
+      redirect_uris:
+        - matching_mode: strict
+          url: !Format ["https://grafana.%s/login/generic_oauth", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      sub_mode: "hashed_user_id"
+      include_claims_in_id_token: true
+
+  - model: authentik_core.application
+    id: app_grafana
+    identifiers:
+      slug: "grafana"
+    attrs:
+      name: "Grafana"
+      slug: "grafana"
+      group: "Monitoring"
+      provider: !KeyOf provider_grafana
+      meta_launch_url: !Format ["https://grafana.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+
+  # Immich (enabled on anton)
+  - model: authentik_providers_oauth2.oauth2provider
+    id: provider_immich
+    identifiers:
+      name: "immich"
+    attrs:
+      name: "immich"
+      client_type: "confidential"
+      client_id: !Env [AUTHENTIK_IMMICH_CLIENT_ID, "immich"]
+      client_secret: !Env [AUTHENTIK_IMMICH_CLIENT_SECRET, ""]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+      signing_key: !Find [authentik_crypto.certificatekeypair, [name, "authentik Self-signed Certificate"]]
+      property_mappings:
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, "goauthentik.io/providers/oauth2/scope-openid"]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, "goauthentik.io/providers/oauth2/scope-email"]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, "goauthentik.io/providers/oauth2/scope-profile"]]
+      redirect_uris:
+        - matching_mode: strict
+          url: !Format ["https://immich.%s/auth/login", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+        - matching_mode: strict
+          url: !Format ["https://immich.%s/user-settings", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+        - matching_mode: strict
+          url: "app.immich:///oauth-callback"
+      sub_mode: "hashed_user_id"
+      include_claims_in_id_token: true
+
+  - model: authentik_core.application
+    id: app_immich
+    identifiers:
+      slug: "immich"
+    attrs:
+      name: "Immich"
+      slug: "immich"
+      group: "Media"
+      provider: !KeyOf provider_immich
+      meta_launch_url: !Format ["https://immich.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+
+  # Nextcloud (enabled on anton — requires user_oidc app)
+  - model: authentik_providers_oauth2.oauth2provider
+    id: provider_nextcloud
+    identifiers:
+      name: "nextcloud"
+    attrs:
+      name: "nextcloud"
+      client_type: "confidential"
+      client_id: !Env [AUTHENTIK_NEXTCLOUD_CLIENT_ID, "nextcloud"]
+      client_secret: !Env [AUTHENTIK_NEXTCLOUD_CLIENT_SECRET, ""]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+      signing_key: !Find [authentik_crypto.certificatekeypair, [name, "authentik Self-signed Certificate"]]
+      property_mappings:
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, "goauthentik.io/providers/oauth2/scope-openid"]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, "goauthentik.io/providers/oauth2/scope-email"]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, "goauthentik.io/providers/oauth2/scope-profile"]]
+      redirect_uris:
+        - matching_mode: strict
+          url: !Format ["https://nextcloud.%s/apps/user_oidc/code", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      sub_mode: "user_username"
+      include_claims_in_id_token: true
+
+  - model: authentik_core.application
+    id: app_nextcloud
+    identifiers:
+      slug: "nextcloud"
+    attrs:
+      name: "Nextcloud"
+      slug: "nextcloud"
+      group: "Productivity"
+      provider: !KeyOf provider_nextcloud
+      meta_launch_url: !Format ["https://nextcloud.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+
+  # AFFiNE (enabled on anton)
+  - model: authentik_providers_oauth2.oauth2provider
+    id: provider_affine
+    identifiers:
+      name: "affine"
+    attrs:
+      name: "affine"
+      client_type: "confidential"
+      client_id: !Env [AUTHENTIK_AFFINE_CLIENT_ID, "affine"]
+      client_secret: !Env [AUTHENTIK_AFFINE_CLIENT_SECRET, ""]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+      signing_key: !Find [authentik_crypto.certificatekeypair, [name, "authentik Self-signed Certificate"]]
+      property_mappings:
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, "goauthentik.io/providers/oauth2/scope-openid"]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, "goauthentik.io/providers/oauth2/scope-email"]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, "goauthentik.io/providers/oauth2/scope-profile"]]
+      redirect_uris:
+        - matching_mode: strict
+          url: !Format ["https://affine.%s/oauth/callback", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      sub_mode: "hashed_user_id"
+      include_claims_in_id_token: true
+
+  - model: authentik_core.application
+    id: app_affine
+    identifiers:
+      slug: "affine"
+    attrs:
+      name: "AFFiNE"
+      slug: "affine"
+      group: "Productivity"
+      provider: !KeyOf provider_affine
+      meta_launch_url: !Format ["https://affine.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+
+  # Additional native-OIDC apps in anton-apps (disabled on anton by default)
+  - model: authentik_providers_oauth2.oauth2provider
+    id: provider_jellyfin
+    identifiers:
+      name: "jellyfin"
+    attrs:
+      name: "jellyfin"
+      client_type: "confidential"
+      client_id: !Env [AUTHENTIK_JELLYFIN_CLIENT_ID, "jellyfin"]
+      client_secret: !Env [AUTHENTIK_JELLYFIN_CLIENT_SECRET, ""]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+      signing_key: !Find [authentik_crypto.certificatekeypair, [name, "authentik Self-signed Certificate"]]
+      property_mappings:
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, "goauthentik.io/providers/oauth2/scope-openid"]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, "goauthentik.io/providers/oauth2/scope-email"]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, "goauthentik.io/providers/oauth2/scope-profile"]]
+      redirect_uris:
+        - matching_mode: strict
+          url: !Format ["https://jellyfin.%s/sso/OID/redirect/authentik", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+
+  - model: authentik_core.application
+    id: app_jellyfin
+    identifiers:
+      slug: "jellyfin"
+    attrs:
+      name: "Jellyfin"
+      slug: "jellyfin"
+      group: "Media"
+      provider: !KeyOf provider_jellyfin
+      meta_launch_url: !Format ["https://jellyfin.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+
+  - model: authentik_providers_oauth2.oauth2provider
+    id: provider_open_webui
+    identifiers:
+      name: "open-webui"
+    attrs:
+      name: "open-webui"
+      client_type: "confidential"
+      client_id: !Env [AUTHENTIK_OPEN_WEBUI_CLIENT_ID, "open-webui"]
+      client_secret: !Env [AUTHENTIK_OPEN_WEBUI_CLIENT_SECRET, ""]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+      signing_key: !Find [authentik_crypto.certificatekeypair, [name, "authentik Self-signed Certificate"]]
+      property_mappings:
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, "goauthentik.io/providers/oauth2/scope-openid"]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, "goauthentik.io/providers/oauth2/scope-email"]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, "goauthentik.io/providers/oauth2/scope-profile"]]
+      redirect_uris:
+        - matching_mode: strict
+          url: !Format ["https://open-webui.%s/oauth/oidc/callback", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+
+  - model: authentik_core.application
+    id: app_open_webui
+    identifiers:
+      slug: "open-webui"
+    attrs:
+      name: "Open WebUI"
+      slug: "open-webui"
+      group: "AI"
+      provider: !KeyOf provider_open_webui
+      meta_launch_url: !Format ["https://open-webui.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+
+  - model: authentik_providers_oauth2.oauth2provider
+    id: provider_wikijs
+    identifiers:
+      name: "wikijs"
+    attrs:
+      name: "wikijs"
+      client_type: "confidential"
+      client_id: !Env [AUTHENTIK_WIKIJS_CLIENT_ID, "wikijs"]
+      client_secret: !Env [AUTHENTIK_WIKIJS_CLIENT_SECRET, ""]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+      signing_key: !Find [authentik_crypto.certificatekeypair, [name, "authentik Self-signed Certificate"]]
+      property_mappings:
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, "goauthentik.io/providers/oauth2/scope-openid"]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, "goauthentik.io/providers/oauth2/scope-email"]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, "goauthentik.io/providers/oauth2/scope-profile"]]
+      redirect_uris:
+        - matching_mode: regex
+          url: !Format ["https://wikijs\\.%s/login/.*/callback", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+
+  - model: authentik_core.application
+    id: app_wikijs
+    identifiers:
+      slug: "wikijs"
+    attrs:
+      name: "Wiki.js"
+      slug: "wikijs"
+      group: "Productivity"
+      provider: !KeyOf provider_wikijs
+      meta_launch_url: !Format ["https://wikijs.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+
+  - model: authentik_providers_oauth2.oauth2provider
+    id: provider_pgadmin
+    identifiers:
+      name: "pgadmin"
+    attrs:
+      name: "pgadmin"
+      client_type: "confidential"
+      client_id: !Env [AUTHENTIK_PGADMIN_CLIENT_ID, "pgadmin"]
+      client_secret: !Env [AUTHENTIK_PGADMIN_CLIENT_SECRET, ""]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+      signing_key: !Find [authentik_crypto.certificatekeypair, [name, "authentik Self-signed Certificate"]]
+      property_mappings:
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, "goauthentik.io/providers/oauth2/scope-openid"]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, "goauthentik.io/providers/oauth2/scope-email"]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, "goauthentik.io/providers/oauth2/scope-profile"]]
+      redirect_uris:
+        - matching_mode: strict
+          url: !Format ["https://pgadmin.%s/oauth2/authorize", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+
+  - model: authentik_core.application
+    id: app_pgadmin
+    identifiers:
+      slug: "pgadmin"
+    attrs:
+      name: "pgAdmin"
+      slug: "pgadmin"
+      group: "DevOps"
+      provider: !KeyOf provider_pgadmin
+      meta_launch_url: !Format ["https://pgadmin.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+
+  - model: authentik_providers_oauth2.oauth2provider
+    id: provider_homarr
+    identifiers:
+      name: "homarr"
+    attrs:
+      name: "homarr"
+      client_type: "confidential"
+      client_id: !Env [AUTHENTIK_HOMARR_CLIENT_ID, "homarr"]
+      client_secret: !Env [AUTHENTIK_HOMARR_CLIENT_SECRET, ""]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+      signing_key: !Find [authentik_crypto.certificatekeypair, [name, "authentik Self-signed Certificate"]]
+      property_mappings:
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, "goauthentik.io/providers/oauth2/scope-openid"]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, "goauthentik.io/providers/oauth2/scope-email"]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, "goauthentik.io/providers/oauth2/scope-profile"]]
+      redirect_uris:
+        - matching_mode: strict
+          url: !Format ["https://homarr.%s/api/auth/callback/oidc", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+
+  - model: authentik_core.application
+    id: app_homarr
+    identifiers:
+      slug: "homarr"
+    attrs:
+      name: "Homarr"
+      slug: "homarr"
+      group: "Utilities"
+      provider: !KeyOf provider_homarr
+      meta_launch_url: !Format ["https://homarr.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+
+  - model: authentik_providers_oauth2.oauth2provider
+    id: provider_sftpgo
+    identifiers:
+      name: "sftpgo"
+    attrs:
+      name: "sftpgo"
+      client_type: "confidential"
+      client_id: !Env [AUTHENTIK_SFTPGO_CLIENT_ID, "sftpgo"]
+      client_secret: !Env [AUTHENTIK_SFTPGO_CLIENT_SECRET, ""]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+      signing_key: !Find [authentik_crypto.certificatekeypair, [name, "authentik Self-signed Certificate"]]
+      property_mappings:
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, "goauthentik.io/providers/oauth2/scope-openid"]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, "goauthentik.io/providers/oauth2/scope-email"]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, "goauthentik.io/providers/oauth2/scope-profile"]]
+      redirect_uris:
+        - matching_mode: strict
+          url: !Format ["https://sftpgo.%s/web/oidc/redirect", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+
+  - model: authentik_core.application
+    id: app_sftpgo
+    identifiers:
+      slug: "sftpgo"
+    attrs:
+      name: "SFTPGo"
+      slug: "sftpgo"
+      group: "Storage"
+      provider: !KeyOf provider_sftpgo
+      meta_launch_url: !Format ["https://sftpgo.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+
+  - model: authentik_providers_oauth2.oauth2provider
+    id: provider_vikunja
+    identifiers:
+      name: "vikunja"
+    attrs:
+      name: "vikunja"
+      client_type: "confidential"
+      client_id: !Env [AUTHENTIK_VIKUNJA_CLIENT_ID, "vikunja"]
+      client_secret: !Env [AUTHENTIK_VIKUNJA_CLIENT_SECRET, ""]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+      signing_key: !Find [authentik_crypto.certificatekeypair, [name, "authentik Self-signed Certificate"]]
+      property_mappings:
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, "goauthentik.io/providers/oauth2/scope-openid"]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, "goauthentik.io/providers/oauth2/scope-email"]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, "goauthentik.io/providers/oauth2/scope-profile"]]
+      redirect_uris:
+        - matching_mode: strict
+          url: !Format ["https://vikunja.%s/auth/openid/authentik", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+
+  - model: authentik_core.application
+    id: app_vikunja
+    identifiers:
+      slug: "vikunja"
+    attrs:
+      name: "Vikunja"
+      slug: "vikunja"
+      group: "Productivity"
+      provider: !KeyOf provider_vikunja
+      meta_launch_url: !Format ["https://vikunja.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+
+  # ───────────────────────────────────────────────────────────────────────────
+  # Forward-Auth Proxy Providers (forward_single via Embedded Outpost)
+  # ───────────────────────────────────────────────────────────────────────────
+
+  # Enabled on anton
+  - model: authentik_providers_proxy.proxyprovider
+    id: proxy_deluge
+    identifiers: { name: "deluge-proxy" }
+    attrs:
+      name: "deluge-proxy"
+      mode: "forward_single"
+      external_host: !Format ["https://deluge.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+  - model: authentik_core.application
+    id: app_deluge
+    identifiers: { slug: "deluge" }
+    attrs: { name: "Deluge", slug: "deluge", group: "Media", provider: !KeyOf proxy_deluge, meta_launch_url: !Format ["https://deluge.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]] }
+
+  - model: authentik_providers_proxy.proxyprovider
+    id: proxy_dockovpn
+    identifiers: { name: "ovpn-proxy" }
+    attrs:
+      name: "ovpn-proxy"
+      mode: "forward_single"
+      external_host: !Format ["https://ovpn.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+  - model: authentik_core.application
+    id: app_dockovpn
+    identifiers: { slug: "ovpn" }
+    attrs: { name: "DockOVPN", slug: "ovpn", group: "Network", provider: !KeyOf proxy_dockovpn, meta_launch_url: !Format ["https://ovpn.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]] }
+
+  - model: authentik_providers_proxy.proxyprovider
+    id: proxy_duplicati
+    identifiers: { name: "duplicati-proxy" }
+    attrs:
+      name: "duplicati-proxy"
+      mode: "forward_single"
+      external_host: !Format ["https://duplicati.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+  - model: authentik_core.application
+    id: app_duplicati
+    identifiers: { slug: "duplicati" }
+    attrs: { name: "Duplicati", slug: "duplicati", group: "Backup", provider: !KeyOf proxy_duplicati, meta_launch_url: !Format ["https://duplicati.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]] }
+
+  - model: authentik_providers_proxy.proxyprovider
+    id: proxy_ghost
+    identifiers: { name: "ghost-proxy" }
+    attrs:
+      name: "ghost-proxy"
+      mode: "forward_single"
+      external_host: !Format ["https://ghost.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+  - model: authentik_core.application
+    id: app_ghost
+    identifiers: { slug: "ghost" }
+    attrs: { name: "Ghost Admin", slug: "ghost", group: "Publishing", provider: !KeyOf proxy_ghost, meta_launch_url: !Format ["https://ghost.%s/ghost", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]] }
+
+  - model: authentik_providers_proxy.proxyprovider
+    id: proxy_hermes
+    identifiers: { name: "hermes-proxy" }
+    attrs:
+      name: "hermes-proxy"
+      mode: "forward_single"
+      external_host: !Format ["https://hermes.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+  - model: authentik_core.application
+    id: app_hermes
+    identifiers: { slug: "hermes" }
+    attrs: { name: "Hermes", slug: "hermes", group: "AI", provider: !KeyOf proxy_hermes, meta_launch_url: !Format ["https://hermes.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]] }
+
+  - model: authentik_providers_proxy.proxyprovider
+    id: proxy_kokoro_tts
+    identifiers: { name: "kokoro-tts-proxy" }
+    attrs:
+      name: "kokoro-tts-proxy"
+      mode: "forward_single"
+      external_host: !Format ["https://kokoro-tts.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+  - model: authentik_core.application
+    id: app_kokoro_tts
+    identifiers: { slug: "kokoro-tts" }
+    attrs: { name: "Kokoro TTS", slug: "kokoro-tts", group: "AI", provider: !KeyOf proxy_kokoro_tts, meta_launch_url: !Format ["https://kokoro-tts.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]] }
+
+  - model: authentik_providers_proxy.proxyprovider
+    id: proxy_sonarr
+    identifiers: { name: "sonarr-proxy" }
+    attrs:
+      name: "sonarr-proxy"
+      mode: "forward_single"
+      external_host: !Format ["https://sonarr.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+  - model: authentik_core.application
+    id: app_sonarr
+    identifiers: { slug: "sonarr" }
+    attrs: { name: "Sonarr", slug: "sonarr", group: "Media", provider: !KeyOf proxy_sonarr, meta_launch_url: !Format ["https://sonarr.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]] }
+
+  - model: authentik_providers_proxy.proxyprovider
+    id: proxy_radarr
+    identifiers: { name: "radarr-proxy" }
+    attrs:
+      name: "radarr-proxy"
+      mode: "forward_single"
+      external_host: !Format ["https://radarr.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+  - model: authentik_core.application
+    id: app_radarr
+    identifiers: { slug: "radarr" }
+    attrs: { name: "Radarr", slug: "radarr", group: "Media", provider: !KeyOf proxy_radarr, meta_launch_url: !Format ["https://radarr.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]] }
+
+  - model: authentik_providers_proxy.proxyprovider
+    id: proxy_lidarr
+    identifiers: { name: "lidarr-proxy" }
+    attrs:
+      name: "lidarr-proxy"
+      mode: "forward_single"
+      external_host: !Format ["https://lidarr.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+  - model: authentik_core.application
+    id: app_lidarr
+    identifiers: { slug: "lidarr" }
+    attrs: { name: "Lidarr", slug: "lidarr", group: "Media", provider: !KeyOf proxy_lidarr, meta_launch_url: !Format ["https://lidarr.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]] }
+
+  - model: authentik_providers_proxy.proxyprovider
+    id: proxy_bazarr
+    identifiers: { name: "bazarr-proxy" }
+    attrs:
+      name: "bazarr-proxy"
+      mode: "forward_single"
+      external_host: !Format ["https://bazarr.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+  - model: authentik_core.application
+    id: app_bazarr
+    identifiers: { slug: "bazarr" }
+    attrs: { name: "Bazarr", slug: "bazarr", group: "Media", provider: !KeyOf proxy_bazarr, meta_launch_url: !Format ["https://bazarr.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]] }
+
+  - model: authentik_providers_proxy.proxyprovider
+    id: proxy_prowlarr
+    identifiers: { name: "prowlarr-proxy" }
+    attrs:
+      name: "prowlarr-proxy"
+      mode: "forward_single"
+      external_host: !Format ["https://prowlarr.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+  - model: authentik_core.application
+    id: app_prowlarr
+    identifiers: { slug: "prowlarr" }
+    attrs: { name: "Prowlarr", slug: "prowlarr", group: "Media", provider: !KeyOf proxy_prowlarr, meta_launch_url: !Format ["https://prowlarr.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]] }
+
+  - model: authentik_providers_proxy.proxyprovider
+    id: proxy_ombi
+    identifiers: { name: "ombi-proxy" }
+    attrs:
+      name: "ombi-proxy"
+      mode: "forward_single"
+      external_host: !Format ["https://ombi.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+  - model: authentik_core.application
+    id: app_ombi
+    identifiers: { slug: "ombi" }
+    attrs: { name: "Ombi", slug: "ombi", group: "Media", provider: !KeyOf proxy_ombi, meta_launch_url: !Format ["https://ombi.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]] }
+
+  - model: authentik_providers_proxy.proxyprovider
+    id: proxy_openreader
+    identifiers: { name: "openreader-proxy" }
+    attrs:
+      name: "openreader-proxy"
+      mode: "forward_single"
+      external_host: !Format ["https://openreader.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+  - model: authentik_core.application
+    id: app_openreader
+    identifiers: { slug: "openreader" }
+    attrs: { name: "OpenReader", slug: "openreader", group: "AI", provider: !KeyOf proxy_openreader, meta_launch_url: !Format ["https://openreader.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]] }
+
+  - model: authentik_providers_proxy.proxyprovider
+    id: proxy_sonarqube
+    identifiers: { name: "sonarqube-proxy" }
+    attrs:
+      name: "sonarqube-proxy"
+      mode: "forward_single"
+      external_host: !Format ["https://sonarqube.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+  - model: authentik_core.application
+    id: app_sonarqube
+    identifiers: { slug: "sonarqube" }
+    attrs: { name: "SonarQube", slug: "sonarqube", group: "DevOps", provider: !KeyOf proxy_sonarqube, meta_launch_url: !Format ["https://sonarqube.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]] }
+
+  # Additional reverse-proxied apps in anton-apps (disabled on anton by default)
+  - model: authentik_providers_proxy.proxyprovider
+    id: proxy_adguardhome
+    identifiers: { name: "adguardhome-proxy" }
+    attrs:
+      name: "adguardhome-proxy"
+      mode: "forward_single"
+      external_host: !Format ["https://adguardhome.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+  - model: authentik_core.application
+    id: app_adguardhome
+    identifiers: { slug: "adguardhome" }
+    attrs: { name: "AdGuard Home", slug: "adguardhome", group: "Network", provider: !KeyOf proxy_adguardhome, meta_launch_url: !Format ["https://adguardhome.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]] }
+
+  - model: authentik_providers_proxy.proxyprovider
+    id: proxy_airflow
+    identifiers: { name: "airflow-proxy" }
+    attrs:
+      name: "airflow-proxy"
+      mode: "forward_single"
+      external_host: !Format ["https://airflow.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+  - model: authentik_core.application
+    id: app_airflow
+    identifiers: { slug: "airflow" }
+    attrs: { name: "Airflow", slug: "airflow", group: "DevOps", provider: !KeyOf proxy_airflow, meta_launch_url: !Format ["https://airflow.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]] }
+
+  - model: authentik_providers_proxy.proxyprovider
+    id: proxy_bentopdf
+    identifiers: { name: "bentopdf-proxy" }
+    attrs:
+      name: "bentopdf-proxy"
+      mode: "forward_single"
+      external_host: !Format ["https://bentopdf.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+  - model: authentik_core.application
+    id: app_bentopdf
+    identifiers: { slug: "bentopdf" }
+    attrs: { name: "BentoPDF", slug: "bentopdf", group: "Utilities", provider: !KeyOf proxy_bentopdf, meta_launch_url: !Format ["https://bentopdf.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]] }
+
+  - model: authentik_providers_proxy.proxyprovider
+    id: proxy_calibre
+    identifiers: { name: "calibre-proxy" }
+    attrs:
+      name: "calibre-proxy"
+      mode: "forward_single"
+      external_host: !Format ["https://calibre.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+  - model: authentik_core.application
+    id: app_calibre
+    identifiers: { slug: "calibre" }
+    attrs: { name: "Calibre", slug: "calibre", group: "Media", provider: !KeyOf proxy_calibre, meta_launch_url: !Format ["https://calibre.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]] }
+
+  - model: authentik_providers_proxy.proxyprovider
+    id: proxy_calibre_web
+    identifiers: { name: "calibre-web-proxy" }
+    attrs:
+      name: "calibre-web-proxy"
+      mode: "forward_single"
+      external_host: !Format ["https://calibre-web.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+  - model: authentik_core.application
+    id: app_calibre_web
+    identifiers: { slug: "calibre-web" }
+    attrs: { name: "Calibre-Web", slug: "calibre-web", group: "Media", provider: !KeyOf proxy_calibre_web, meta_launch_url: !Format ["https://calibre-web.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]] }
+
+  - model: authentik_providers_proxy.proxyprovider
+    id: proxy_vscode
+    identifiers: { name: "vscode-proxy" }
+    attrs:
+      name: "vscode-proxy"
+      mode: "forward_single"
+      external_host: !Format ["https://vscode.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+  - model: authentik_core.application
+    id: app_vscode
+    identifiers: { slug: "vscode" }
+    attrs: { name: "code-server", slug: "vscode", group: "DevOps", provider: !KeyOf proxy_vscode, meta_launch_url: !Format ["https://vscode.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]] }
+
+  - model: authentik_providers_proxy.proxyprovider
+    id: proxy_epg
+    identifiers: { name: "epg-proxy" }
+    attrs:
+      name: "epg-proxy"
+      mode: "forward_single"
+      external_host: !Format ["https://epg.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+  - model: authentik_core.application
+    id: app_epg
+    identifiers: { slug: "epg" }
+    attrs: { name: "EPG", slug: "epg", group: "Media", provider: !KeyOf proxy_epg, meta_launch_url: !Format ["https://epg.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]] }
+
+  - model: authentik_providers_proxy.proxyprovider
+    id: proxy_freshrss
+    identifiers: { name: "freshrss-proxy" }
+    attrs:
+      name: "freshrss-proxy"
+      mode: "forward_single"
+      external_host: !Format ["https://rss.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+  - model: authentik_core.application
+    id: app_freshrss
+    identifiers: { slug: "freshrss" }
+    attrs: { name: "FreshRSS", slug: "freshrss", group: "Productivity", provider: !KeyOf proxy_freshrss, meta_launch_url: !Format ["https://rss.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]] }
+
+  - model: authentik_providers_proxy.proxyprovider
+    id: proxy_jenkins
+    identifiers: { name: "jenkins-proxy" }
+    attrs:
+      name: "jenkins-proxy"
+      mode: "forward_single"
+      external_host: !Format ["https://jenkins.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+  - model: authentik_core.application
+    id: app_jenkins
+    identifiers: { slug: "jenkins" }
+    attrs: { name: "Jenkins", slug: "jenkins", group: "DevOps", provider: !KeyOf proxy_jenkins, meta_launch_url: !Format ["https://jenkins.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]] }
+
+  - model: authentik_providers_proxy.proxyprovider
+    id: proxy_jupyter
+    identifiers: { name: "jupyter-proxy" }
+    attrs:
+      name: "jupyter-proxy"
+      mode: "forward_single"
+      external_host: !Format ["https://jupyter.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+  - model: authentik_core.application
+    id: app_jupyter
+    identifiers: { slug: "jupyter" }
+    attrs: { name: "Jupyter", slug: "jupyter", group: "AI", provider: !KeyOf proxy_jupyter, meta_launch_url: !Format ["https://jupyter.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]] }
+
+  - model: authentik_providers_proxy.proxyprovider
+    id: proxy_kibana
+    identifiers: { name: "kibana-proxy" }
+    attrs:
+      name: "kibana-proxy"
+      mode: "forward_single"
+      external_host: !Format ["https://kibana.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+  - model: authentik_core.application
+    id: app_kibana
+    identifiers: { slug: "kibana" }
+    attrs: { name: "Kibana", slug: "kibana", group: "Monitoring", provider: !KeyOf proxy_kibana, meta_launch_url: !Format ["https://kibana.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]] }
+
+  - model: authentik_providers_proxy.proxyprovider
+    id: proxy_lazylibrarian
+    identifiers: { name: "lazylibrarian-proxy" }
+    attrs:
+      name: "lazylibrarian-proxy"
+      mode: "forward_single"
+      external_host: !Format ["https://lazylibrarian.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+  - model: authentik_core.application
+    id: app_lazylibrarian
+    identifiers: { slug: "lazylibrarian" }
+    attrs: { name: "LazyLibrarian", slug: "lazylibrarian", group: "Media", provider: !KeyOf proxy_lazylibrarian, meta_launch_url: !Format ["https://lazylibrarian.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]] }
+
+  - model: authentik_providers_proxy.proxyprovider
+    id: proxy_n8n
+    identifiers: { name: "n8n-proxy" }
+    attrs:
+      name: "n8n-proxy"
+      mode: "forward_single"
+      external_host: !Format ["https://n8n.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+  - model: authentik_core.application
+    id: app_n8n
+    identifiers: { slug: "n8n" }
+    attrs: { name: "n8n", slug: "n8n", group: "Automation", provider: !KeyOf proxy_n8n, meta_launch_url: !Format ["https://n8n.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]] }
+
+  - model: authentik_providers_proxy.proxyprovider
+    id: proxy_nexus
+    identifiers: { name: "nexus-proxy" }
+    attrs:
+      name: "nexus-proxy"
+      mode: "forward_single"
+      external_host: !Format ["https://nexus.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+  - model: authentik_core.application
+    id: app_nexus
+    identifiers: { slug: "nexus" }
+    attrs: { name: "Nexus", slug: "nexus", group: "DevOps", provider: !KeyOf proxy_nexus, meta_launch_url: !Format ["https://nexus.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]] }
+
+  - model: authentik_providers_proxy.proxyprovider
+    id: proxy_nzbget
+    identifiers: { name: "nzbget-proxy" }
+    attrs:
+      name: "nzbget-proxy"
+      mode: "forward_single"
+      external_host: !Format ["https://nzbget.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+  - model: authentik_core.application
+    id: app_nzbget
+    identifiers: { slug: "nzbget" }
+    attrs: { name: "NZBGet", slug: "nzbget", group: "Media", provider: !KeyOf proxy_nzbget, meta_launch_url: !Format ["https://nzbget.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]] }
+
+  - model: authentik_providers_proxy.proxyprovider
+    id: proxy_ollama
+    identifiers: { name: "ollama-proxy" }
+    attrs:
+      name: "ollama-proxy"
+      mode: "forward_single"
+      external_host: !Format ["https://ollama.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+  - model: authentik_core.application
+    id: app_ollama
+    identifiers: { slug: "ollama" }
+    attrs: { name: "Ollama", slug: "ollama", group: "AI", provider: !KeyOf proxy_ollama, meta_launch_url: !Format ["https://ollama.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]] }
+
+  - model: authentik_providers_proxy.proxyprovider
+    id: proxy_postiz
+    identifiers: { name: "postiz-proxy" }
+    attrs:
+      name: "postiz-proxy"
+      mode: "forward_single"
+      external_host: !Format ["https://postiz.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+  - model: authentik_core.application
+    id: app_postiz
+    identifiers: { slug: "postiz" }
+    attrs: { name: "Postiz", slug: "postiz", group: "Publishing", provider: !KeyOf proxy_postiz, meta_launch_url: !Format ["https://postiz.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]] }
+
+  - model: authentik_providers_proxy.proxyprovider
+    id: proxy_registry
+    identifiers: { name: "registry-proxy" }
+    attrs:
+      name: "registry-proxy"
+      mode: "forward_single"
+      external_host: !Format ["https://registry.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+  - model: authentik_core.application
+    id: app_registry
+    identifiers: { slug: "registry" }
+    attrs: { name: "Registry", slug: "registry", group: "DevOps", provider: !KeyOf proxy_registry, meta_launch_url: !Format ["https://registry.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]] }
+
+  - model: authentik_providers_proxy.proxyprovider
+    id: proxy_stirlingpdf
+    identifiers: { name: "stirlingpdf-proxy" }
+    attrs:
+      name: "stirlingpdf-proxy"
+      mode: "forward_single"
+      external_host: !Format ["https://stirlingpdf.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+  - model: authentik_core.application
+    id: app_stirlingpdf
+    identifiers: { slug: "stirlingpdf" }
+    attrs: { name: "Stirling-PDF", slug: "stirlingpdf", group: "Utilities", provider: !KeyOf proxy_stirlingpdf, meta_launch_url: !Format ["https://stirlingpdf.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]] }
+
+  - model: authentik_providers_proxy.proxyprovider
+    id: proxy_tautulli
+    identifiers: { name: "tautulli-proxy" }
+    attrs:
+      name: "tautulli-proxy"
+      mode: "forward_single"
+      external_host: !Format ["https://tautulli.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+  - model: authentik_core.application
+    id: app_tautulli
+    identifiers: { slug: "tautulli" }
+    attrs: { name: "Tautulli", slug: "tautulli", group: "Media", provider: !KeyOf proxy_tautulli, meta_launch_url: !Format ["https://tautulli.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]] }
+
+  - model: authentik_providers_proxy.proxyprovider
+    id: proxy_threadfin
+    identifiers: { name: "threadfin-proxy" }
+    attrs:
+      name: "threadfin-proxy"
+      mode: "forward_single"
+      external_host: !Format ["https://threadfin.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+  - model: authentik_core.application
+    id: app_threadfin
+    identifiers: { slug: "threadfin" }
+    attrs: { name: "Threadfin", slug: "threadfin", group: "Media", provider: !KeyOf proxy_threadfin, meta_launch_url: !Format ["https://threadfin.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]] }
+
+  - model: authentik_providers_proxy.proxyprovider
+    id: proxy_upsnap
+    identifiers: { name: "upsnap-proxy" }
+    attrs:
+      name: "upsnap-proxy"
+      mode: "forward_single"
+      external_host: !Format ["https://upsnap.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]]
+      authorization_flow: !Find [authentik_flows.flow, [slug, "default-provider-authorization-implicit-consent"]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, "default-provider-invalidation-flow"]]
+  - model: authentik_core.application
+    id: app_upsnap
+    identifiers: { slug: "upsnap" }
+    attrs: { name: "UpSnap", slug: "upsnap", group: "Network", provider: !KeyOf proxy_upsnap, meta_launch_url: !Format ["https://upsnap.%s", !Env [AUTHENTIK_DOMAIN, "cloudville.me"]] }
+
+  # ───────────────────────────────────────────────────────────────────────────
+  # Attach all Proxy Providers to the built-in Embedded Outpost
+  # ───────────────────────────────────────────────────────────────────────────
+  - model: authentik_outposts.outpost
+    id: embedded_outpost
+    state: present
+    identifiers:
+      name: "authentik Embedded Outpost"
+    attrs:
+      name: "authentik Embedded Outpost"
+      type: "proxy"
+      providers:
+        - !KeyOf proxy_deluge
+        - !KeyOf proxy_dockovpn
+        - !KeyOf proxy_duplicati
+        - !KeyOf proxy_ghost
+        - !KeyOf proxy_hermes
+        - !KeyOf proxy_kokoro_tts
+        - !KeyOf proxy_sonarr
+        - !KeyOf proxy_radarr
+        - !KeyOf proxy_lidarr
+        - !KeyOf proxy_bazarr
+        - !KeyOf proxy_prowlarr
+        - !KeyOf proxy_ombi
+        - !KeyOf proxy_openreader
+        - !KeyOf proxy_sonarqube
+        - !KeyOf proxy_adguardhome
+        - !KeyOf proxy_airflow
+        - !KeyOf proxy_bentopdf
+        - !KeyOf proxy_calibre
+        - !KeyOf proxy_calibre_web
+        - !KeyOf proxy_vscode
+        - !KeyOf proxy_epg
+        - !KeyOf proxy_freshrss
+        - !KeyOf proxy_jenkins
+        - !KeyOf proxy_jupyter
+        - !KeyOf proxy_kibana
+        - !KeyOf proxy_lazylibrarian
+        - !KeyOf proxy_n8n
+        - !KeyOf proxy_nexus
+        - !KeyOf proxy_nzbget
+        - !KeyOf proxy_ollama
+        - !KeyOf proxy_postiz
+        - !KeyOf proxy_registry
+        - !KeyOf proxy_stirlingpdf
+        - !KeyOf proxy_tautulli
+        - !KeyOf proxy_threadfin
+        - !KeyOf proxy_upsnap

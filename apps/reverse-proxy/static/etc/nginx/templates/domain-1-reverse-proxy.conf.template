@@ -3,6 +3,10 @@ map $http_upgrade $connection_upgrade {
   '' close;
 }
 
+upstream authentik_outpost {
+  server ${HOST_IP}:${AUTHENTIK_HTTP_PORT};
+}
+
 server {
   listen 443 default_server ssl;
   listen [::]:443 default_server ssl;
@@ -18,12 +22,33 @@ server {
 server {
   listen 443 ssl;
   listen [::]:443 ssl;
+  server_name auth.${DOMAIN_1};
+
+  ssl_certificate /etc/nginx/ssl/live/auth.${DOMAIN_1}/fullchain.pem;
+  ssl_certificate_key /etc/nginx/ssl/live/auth.${DOMAIN_1}/privkey.pem;
+
+  proxy_buffers 8 16k;
+  proxy_buffer_size 32k;
+
+  location / {
+    proxy_pass http://authentik_outpost;
+    include snippets/header-params.conf;
+    include snippets/websocket.conf;
+  }
+}
+
+server {
+  listen 443 ssl;
+  listen [::]:443 ssl;
   server_name jenkins.${DOMAIN_1};
 
   ssl_certificate /etc/nginx/ssl/live/jenkins.${DOMAIN_1}/fullchain.pem;
   ssl_certificate_key /etc/nginx/ssl/live/jenkins.${DOMAIN_1}/privkey.pem;
 
+  include snippets/authentik-location.conf;
+
   location / {
+    include snippets/authentik-authrequest.conf;
     proxy_pass http://${HOST_IP}:${JENKINS_WEB_PORT};
     include snippets/header-params.conf;
   }
@@ -68,7 +93,10 @@ server {
   ssl_certificate /etc/nginx/ssl/live/nexus.${DOMAIN_1}/fullchain.pem;
   ssl_certificate_key /etc/nginx/ssl/live/nexus.${DOMAIN_1}/privkey.pem;
 
+  include snippets/authentik-location.conf;
+
   location / {
+    include snippets/authentik-authrequest.conf;
     proxy_pass http://${HOST_IP}:${NEXUS_WEB_PORT};
     include snippets/header-params.conf;
   }
@@ -97,7 +125,10 @@ server {
   ssl_certificate /etc/nginx/ssl/live/registry.${DOMAIN_1}/fullchain.pem;
   ssl_certificate_key /etc/nginx/ssl/live/registry.${DOMAIN_1}/privkey.pem;
 
+  include snippets/authentik-location.conf;
+
   location / {
+    include snippets/authentik-authrequest.conf;
     proxy_pass http://${HOST_IP}:${REGISTRY_WEB_PORT};
     include snippets/header-params.conf;
   }
@@ -111,7 +142,10 @@ server {
   ssl_certificate /etc/nginx/ssl/live/adguardhome.${DOMAIN_1}/fullchain.pem;
   ssl_certificate_key /etc/nginx/ssl/live/adguardhome.${DOMAIN_1}/privkey.pem;
 
+  include snippets/authentik-location.conf;
+
   location / {
+    include snippets/authentik-authrequest.conf;
     proxy_pass http://${HOST_IP}:${ADGUARDHOME_WEB_PORT};
     include snippets/header-params.conf;
   }
@@ -139,7 +173,10 @@ server {
   ssl_certificate /etc/nginx/ssl/live/vscode.${DOMAIN_1}/fullchain.pem;
   ssl_certificate_key /etc/nginx/ssl/live/vscode.${DOMAIN_1}/privkey.pem;
 
+  include snippets/authentik-location.conf;
+
   location / {
+    include snippets/authentik-authrequest.conf;
     proxy_pass http://${HOST_IP}:${CODESERVER_WEB_UI_PORT};
     include snippets/header-params.conf;
     include snippets/websocket.conf;
@@ -154,7 +191,10 @@ server {
   ssl_certificate /etc/nginx/ssl/live/airflow.${DOMAIN_1}/fullchain.pem;
   ssl_certificate_key /etc/nginx/ssl/live/airflow.${DOMAIN_1}/privkey.pem;
 
+  include snippets/authentik-location.conf;
+
   location / {
+    include snippets/authentik-authrequest.conf;
     proxy_pass http://${HOST_IP}:${AIRFLOW_WEB_UI_PORT};
     include snippets/header-params.conf;
   }
@@ -168,7 +208,10 @@ server {
   ssl_certificate /etc/nginx/ssl/live/deluge.${DOMAIN_1}/fullchain.pem;
   ssl_certificate_key /etc/nginx/ssl/live/deluge.${DOMAIN_1}/privkey.pem;
 
+  include snippets/authentik-location.conf;
+
   location / {
+    include snippets/authentik-authrequest.conf;
     proxy_pass http://${HOST_IP}:${DELUGE_WEB_UI_PORT};
     include snippets/header-params.conf;
   }
@@ -182,7 +225,10 @@ server {
   ssl_certificate /etc/nginx/ssl/live/nzbget.${DOMAIN_1}/fullchain.pem;
   ssl_certificate_key /etc/nginx/ssl/live/nzbget.${DOMAIN_1}/privkey.pem;
 
+  include snippets/authentik-location.conf;
+
   location / {
+    include snippets/authentik-authrequest.conf;
     proxy_pass http://${HOST_IP}:${NZGBET_WEB_UI_PORT};
     include snippets/header-params.conf;
   }
@@ -196,7 +242,10 @@ server {
   ssl_certificate /etc/nginx/ssl/live/prowlarr.${DOMAIN_1}/fullchain.pem;
   ssl_certificate_key /etc/nginx/ssl/live/prowlarr.${DOMAIN_1}/privkey.pem;
 
+  include snippets/authentik-location.conf;
+
   location / {
+    include snippets/authentik-authrequest.conf;
     proxy_pass http://${HOST_IP}:${PROWLARR_WEB_UI_PORT};
     include snippets/header-params.conf;
   }
@@ -210,7 +259,10 @@ server {
   ssl_certificate /etc/nginx/ssl/live/sonarr.${DOMAIN_1}/fullchain.pem;
   ssl_certificate_key /etc/nginx/ssl/live/sonarr.${DOMAIN_1}/privkey.pem;
 
+  include snippets/authentik-location.conf;
+
   location / {
+    include snippets/authentik-authrequest.conf;
     proxy_pass http://${HOST_IP}:${SONARR_WEB_UI_PORT};
     include snippets/header-params.conf;
   }
@@ -224,7 +276,10 @@ server {
   ssl_certificate /etc/nginx/ssl/live/lidarr.${DOMAIN_1}/fullchain.pem;
   ssl_certificate_key /etc/nginx/ssl/live/lidarr.${DOMAIN_1}/privkey.pem;
 
+  include snippets/authentik-location.conf;
+
   location / {
+    include snippets/authentik-authrequest.conf;
     proxy_pass http://${HOST_IP}:${LIDARR_WEB_UI_PORT};
     include snippets/header-params.conf;
   }
@@ -238,7 +293,10 @@ server {
   ssl_certificate /etc/nginx/ssl/live/radarr.${DOMAIN_1}/fullchain.pem;
   ssl_certificate_key /etc/nginx/ssl/live/radarr.${DOMAIN_1}/privkey.pem;
 
+  include snippets/authentik-location.conf;
+
   location / {
+    include snippets/authentik-authrequest.conf;
     proxy_pass http://${HOST_IP}:${RADARR_WEB_UI_PORT};
     include snippets/header-params.conf;
   }
@@ -252,7 +310,10 @@ server {
   ssl_certificate /etc/nginx/ssl/live/bazarr.${DOMAIN_1}/fullchain.pem;
   ssl_certificate_key /etc/nginx/ssl/live/bazarr.${DOMAIN_1}/privkey.pem;
 
+  include snippets/authentik-location.conf;
+
   location / {
+    include snippets/authentik-authrequest.conf;
     proxy_pass http://${HOST_IP}:${BAZARR_WEB_UI_PORT};
     include snippets/header-params.conf;
   }
@@ -280,7 +341,10 @@ server {
   ssl_certificate /etc/nginx/ssl/live/duplicati.${DOMAIN_1}/fullchain.pem;
   ssl_certificate_key /etc/nginx/ssl/live/duplicati.${DOMAIN_1}/privkey.pem;
 
+  include snippets/authentik-location.conf;
+
   location / {
+    include snippets/authentik-authrequest.conf;
     proxy_pass http://${HOST_IP}:${DUPLICATI_WEB_UI_PORT};
     include snippets/header-params.conf;
     include snippets/websocket.conf;
@@ -295,7 +359,10 @@ server {
   ssl_certificate /etc/nginx/ssl/live/lazylibrarian.${DOMAIN_1}/fullchain.pem;
   ssl_certificate_key /etc/nginx/ssl/live/lazylibrarian.${DOMAIN_1}/privkey.pem;
 
+  include snippets/authentik-location.conf;
+
   location / {
+    include snippets/authentik-authrequest.conf;
     proxy_pass http://${HOST_IP}:${LAZYLIBRARIAN_WEB_UI_PORT};
     include snippets/header-params.conf;
   }
@@ -309,7 +376,10 @@ server {
   ssl_certificate /etc/nginx/ssl/live/kibana.${DOMAIN_1}/fullchain.pem;
   ssl_certificate_key /etc/nginx/ssl/live/kibana.${DOMAIN_1}/privkey.pem;
 
+  include snippets/authentik-location.conf;
+
   location / {
+    include snippets/authentik-authrequest.conf;
     proxy_pass http://${HOST_IP}:${KIBANA_WEB_UI_PORT};
     include snippets/header-params.conf;
   }
@@ -323,7 +393,10 @@ server {
   ssl_certificate /etc/nginx/ssl/live/rss.${DOMAIN_1}/fullchain.pem;
   ssl_certificate_key /etc/nginx/ssl/live/rss.${DOMAIN_1}/privkey.pem;
 
+  include snippets/authentik-location.conf;
+
   location / {
+    include snippets/authentik-authrequest.conf;
     proxy_pass http://${HOST_IP}:${FRESHRSS_WEB_UI_PORT};
     include snippets/header-params.conf;
   }
@@ -351,7 +424,10 @@ server {
   ssl_certificate /etc/nginx/ssl/live/tautulli.${DOMAIN_1}/fullchain.pem;
   ssl_certificate_key /etc/nginx/ssl/live/tautulli.${DOMAIN_1}/privkey.pem;
 
+  include snippets/authentik-location.conf;
+
   location / {
+    include snippets/authentik-authrequest.conf;
     proxy_pass http://${HOST_IP}:${TAUTULLI_UI_PORT};
     include snippets/header-params.conf;
   }
@@ -365,7 +441,10 @@ server {
   ssl_certificate /etc/nginx/ssl/live/ombi.${DOMAIN_1}/fullchain.pem;
   ssl_certificate_key /etc/nginx/ssl/live/ombi.${DOMAIN_1}/privkey.pem;
 
+  include snippets/authentik-location.conf;
+
   location / {
+    include snippets/authentik-authrequest.conf;
     proxy_pass http://${HOST_IP}:${OMBI_WEB_PORT};
     include snippets/header-params.conf;
   }
@@ -379,7 +458,10 @@ server {
   ssl_certificate /etc/nginx/ssl/live/jupyter.${DOMAIN_1}/fullchain.pem;
   ssl_certificate_key /etc/nginx/ssl/live/jupyter.${DOMAIN_1}/privkey.pem;
 
+  include snippets/authentik-location.conf;
+
   location / {
+    include snippets/authentik-authrequest.conf;
     proxy_pass http://${HOST_IP}:${JUPYTER_WEB_PORT};
     include snippets/header-params.conf;
     include snippets/websocket.conf;
@@ -394,7 +476,10 @@ server {
   ssl_certificate /etc/nginx/ssl/live/sonarqube.${DOMAIN_1}/fullchain.pem;
   ssl_certificate_key /etc/nginx/ssl/live/sonarqube.${DOMAIN_1}/privkey.pem;
 
+  include snippets/authentik-location.conf;
+
   location / {
+    include snippets/authentik-sonarqube.conf;
     proxy_pass http://${HOST_IP}:${SONARQUBE_WEB_PORT};
     include snippets/header-params.conf;
   }
@@ -408,7 +493,10 @@ server {
   ssl_certificate /etc/nginx/ssl/live/calibre.${DOMAIN_1}/fullchain.pem;
   ssl_certificate_key /etc/nginx/ssl/live/calibre.${DOMAIN_1}/privkey.pem;
 
+  include snippets/authentik-location.conf;
+
   location / {
+    include snippets/authentik-authrequest.conf;
     proxy_pass http://${HOST_IP}:${CALIBRE_GUI_PORT};
     include snippets/header-params.conf;
   }
@@ -422,7 +510,10 @@ server {
   ssl_certificate /etc/nginx/ssl/live/calibre-web.${DOMAIN_1}/fullchain.pem;
   ssl_certificate_key /etc/nginx/ssl/live/calibre-web.${DOMAIN_1}/privkey.pem;
 
+  include snippets/authentik-location.conf;
+
   location / {
+    include snippets/authentik-authrequest.conf;
     proxy_pass http://${HOST_IP}:${CALIBRE_WEB_UI_PORT};
     include snippets/header-params.conf;
   }
@@ -450,7 +541,10 @@ server {
   ssl_certificate /etc/nginx/ssl/live/ovpn.${DOMAIN_1}/fullchain.pem;
   ssl_certificate_key /etc/nginx/ssl/live/ovpn.${DOMAIN_1}/privkey.pem;
 
+  include snippets/authentik-location.conf;
+
   location / {
+    include snippets/authentik-authrequest.conf;
     proxy_pass http://${HOST_IP}:${DOCKOVPN_WEB_PORT};
     include snippets/header-params.conf;
   }
@@ -464,7 +558,10 @@ server {
   ssl_certificate /etc/nginx/ssl/live/ollama.${DOMAIN_1}/fullchain.pem;
   ssl_certificate_key /etc/nginx/ssl/live/ollama.${DOMAIN_1}/privkey.pem;
 
+  include snippets/authentik-location.conf;
+
   location / {
+    include snippets/authentik-authrequest.conf;
     proxy_pass http://${HOST_IP}:${OLLAMA_WEB_PORT};
     include snippets/header-params.conf;
     include snippets/timeout-params.conf;
@@ -494,7 +591,10 @@ server {
   ssl_certificate /etc/nginx/ssl/live/postiz.${DOMAIN_1}/fullchain.pem;
   ssl_certificate_key /etc/nginx/ssl/live/postiz.${DOMAIN_1}/privkey.pem;
 
+  include snippets/authentik-location.conf;
+
   location / {
+    include snippets/authentik-authrequest.conf;
     proxy_pass http://${HOST_IP}:${POSTIZ_PORT};
     include snippets/header-params.conf;
   }
@@ -553,7 +653,10 @@ server {
   ssl_certificate /etc/nginx/ssl/live/n8n.${DOMAIN_1}/fullchain.pem;
   ssl_certificate_key /etc/nginx/ssl/live/n8n.${DOMAIN_1}/privkey.pem;
 
+  include snippets/authentik-location.conf;
+
   location / {
+    include snippets/authentik-authrequest.conf;
     proxy_pass http://${HOST_IP}:${N8N_PORT};
     include snippets/header-params.conf;
     include snippets/websocket.conf;
@@ -568,7 +671,10 @@ server {
   ssl_certificate /etc/nginx/ssl/live/threadfin.${DOMAIN_1}/fullchain.pem;
   ssl_certificate_key /etc/nginx/ssl/live/threadfin.${DOMAIN_1}/privkey.pem;
 
+  include snippets/authentik-location.conf;
+
   location / {
+    include snippets/authentik-authrequest.conf;
     proxy_pass http://${HOST_IP}:${THREADFIN_PORT};
     include snippets/header-params.conf;
     include snippets/websocket.conf;
@@ -583,7 +689,10 @@ server {
   ssl_certificate /etc/nginx/ssl/live/epg.${DOMAIN_1}/fullchain.pem;
   ssl_certificate_key /etc/nginx/ssl/live/epg.${DOMAIN_1}/privkey.pem;
 
+  include snippets/authentik-location.conf;
+
   location / {
+    include snippets/authentik-authrequest.conf;
     proxy_pass http://${HOST_IP}:${EPG_PORT};
     include snippets/header-params.conf;
     include snippets/websocket.conf;
@@ -598,7 +707,10 @@ server {
   ssl_certificate /etc/nginx/ssl/live/upsnap.${DOMAIN_1}/fullchain.pem;
   ssl_certificate_key /etc/nginx/ssl/live/upsnap.${DOMAIN_1}/privkey.pem;
 
+  include snippets/authentik-location.conf;
+
   location / {
+    include snippets/authentik-authrequest.conf;
     proxy_pass http://${HOST_IP}:${UPSNAP_PORT};
     include snippets/header-params.conf;
     include snippets/websocket.conf;
@@ -628,7 +740,10 @@ server {
   ssl_certificate /etc/nginx/ssl/live/bentopdf.${DOMAIN_1}/fullchain.pem;
   ssl_certificate_key /etc/nginx/ssl/live/bentopdf.${DOMAIN_1}/privkey.pem;
 
+  include snippets/authentik-location.conf;
+
   location / {
+    include snippets/authentik-authrequest.conf;
     proxy_pass http://${HOST_IP}:${BENTOPDF_PORT};
     include snippets/header-params.conf;
     include snippets/websocket.conf;
@@ -643,7 +758,10 @@ server {
   ssl_certificate /etc/nginx/ssl/live/stirlingpdf.${DOMAIN_1}/fullchain.pem;
   ssl_certificate_key /etc/nginx/ssl/live/stirlingpdf.${DOMAIN_1}/privkey.pem;
 
+  include snippets/authentik-location.conf;
+
   location / {
+    include snippets/authentik-authrequest.conf;
     proxy_pass http://${HOST_IP}:${STIRLINGPDF_PORT};
     include snippets/header-params.conf;
     include snippets/websocket.conf;
@@ -673,7 +791,10 @@ server {
   ssl_certificate /etc/nginx/ssl/live/hermes.${DOMAIN_1}/fullchain.pem;
   ssl_certificate_key /etc/nginx/ssl/live/hermes.${DOMAIN_1}/privkey.pem;
 
+  include snippets/authentik-location.conf;
+
   location / {
+    include snippets/authentik-authrequest.conf;
     proxy_pass http://${HOST_IP}:${HERMES_DASHBOARD_PORT};
     include snippets/header-params.conf;
     include snippets/websocket.conf;
@@ -688,7 +809,10 @@ server {
   ssl_certificate /etc/nginx/ssl/live/ghost.${DOMAIN_1}/fullchain.pem;
   ssl_certificate_key /etc/nginx/ssl/live/ghost.${DOMAIN_1}/privkey.pem;
 
+  include snippets/authentik-location.conf;
+
   location /ghost {
+    include snippets/authentik-authrequest.conf;
     proxy_pass http://${HOST_IP}:${GHOST_PORT}/ghost;
     include snippets/header-params.conf;
     include snippets/websocket.conf;
@@ -703,13 +827,17 @@ server {
   ssl_certificate /etc/nginx/ssl/live/openreader.${DOMAIN_1}/fullchain.pem;
   ssl_certificate_key /etc/nginx/ssl/live/openreader.${DOMAIN_1}/privkey.pem;
 
+  include snippets/authentik-location.conf;
+
   location /v1/tts-playback {
+    include snippets/authentik-authrequest.conf;
     proxy_pass http://${HOST_IP}:${OPENREADER_PLAYBACK_PORT};
     include snippets/header-params.conf;
     include snippets/websocket.conf;
   }
 
   location / {
+    include snippets/authentik-authrequest.conf;
     proxy_pass http://${HOST_IP}:${OPENREADER_WEB_PORT};
     include snippets/header-params.conf;
     include snippets/websocket.conf;
@@ -724,7 +852,10 @@ server {
   ssl_certificate /etc/nginx/ssl/live/kokoro-tts.${DOMAIN_1}/fullchain.pem;
   ssl_certificate_key /etc/nginx/ssl/live/kokoro-tts.${DOMAIN_1}/privkey.pem;
 
+  include snippets/authentik-location.conf;
+
   location / {
+    include snippets/authentik-authrequest.conf;
     proxy_pass http://${HOST_IP}:${KOKORO_TTS_PORT};
     include snippets/header-params.conf;
     include snippets/websocket.conf;

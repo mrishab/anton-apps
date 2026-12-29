@@ -14,6 +14,7 @@ locals {
   # Apps on a separate domain (e.g. Ghost) are not listed here.
   apps = {
     # Publicly exposed apps (excluded from Cloudflare Access)
+    authentik = { public = true }
     immich    = { public = true }
     jellyfin  = { public = true }
     nextcloud = { public = true }

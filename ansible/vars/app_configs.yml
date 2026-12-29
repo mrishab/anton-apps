@@ -39,6 +39,28 @@ app_configs:
           owner: "{{ primary_owner }}",
           mode: "0700",
         }
+  authentik:
+    ports:
+      - { port: 9000, proto: any }
+      - { port: 9443, proto: any }
+    restart_on_deploy: true
+    dirs:
+      - { path: "{{ host_data_dir }}/authentik/db", mode: "0700" }
+      - {
+          path: "{{ host_data_dir }}/authentik/media",
+          owner: "1000",
+          group: "1000",
+        }
+      - {
+          path: "{{ host_data_dir }}/authentik/certs",
+          owner: "1000",
+          group: "1000",
+        }
+      - {
+          path: "{{ host_data_dir }}/authentik/custom-templates",
+          owner: "1000",
+          group: "1000",
+        }
   bentopdf:
     ports:
       - { port: 8085, proto: any }
