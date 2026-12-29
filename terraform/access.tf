@@ -60,6 +60,7 @@ locals {
     tautulli      = { public = false }
     threadfin     = { public = false }
     upsnap        = { public = false }
+    uptime        = { public = false }
     vikunja       = { public = false }
     wazuh         = { public = false }
     wikijs        = { public = false }

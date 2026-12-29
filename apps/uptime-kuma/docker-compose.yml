@@ -1,0 +1,40 @@
+services:
+  uptime-kuma:
+    image: louislam/uptime-kuma:2.5.13
+    container_name: uptime-kuma
+    restart: unless-stopped
+    environment:
+      TZ: ${HOST_TZ}
+    volumes:
+      - ${UPTIME_KUMA_DATA_MOUNT_DIR}:/app/data
+    ports:
+      - ${UPTIME_KUMA_PORT}:3001
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  # Run on demand to declaratively create/update all monitors from monitors.yml:
+  #   docker compose --profile provision run --rm provisioner
+  provisioner:
+    image: python:3.13-slim
+    container_name: uptime-kuma-provisioner
+    profiles: ["provision"]
+    working_dir: /app
+    environment:
+      KUMA_URL: ${KUMA_URL:-http://uptime-kuma:3001}
+      KUMA_USER: ${KUMA_USER}
+      KUMA_PASSWORD: ${KUMA_PASSWORD}
+      DOMAIN_1: ${DOMAIN_1}
+      DOMAIN_2: ${DOMAIN_2}
+      ANTON_HOST_IP: ${ANTON_HOST_IP}
+      ORION_HOST_IP: ${ORION_HOST_IP}
+      SHENRON_HOST_IP: ${SHENRON_HOST_IP}
+      UPTIME_KUMA_PORT: ${UPTIME_KUMA_PORT}
+    volumes:
+      - ./monitors.yml:/app/monitors.yml:ro
+      - ./sync-monitors.py:/app/sync-monitors.py:ro
+    command:
+      - sh
+      - -c
+      - "pip install --no-cache-dir pyyaml uptime-kuma-api-v2 && python /app/sync-monitors.py"
+    depends_on:
+      - uptime-kuma
