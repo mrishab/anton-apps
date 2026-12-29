@@ -1,0 +1,17 @@
+{
+  "oauth": {
+    "enabled": true,
+    "issuerUrl": "https://auth.cloudville.me/application/o/immich/",
+    "clientId": "immich",
+    "clientSecret": "<PUT-IMMICH-OIDC-CLIENT-SECRET-HERE>",
+    "scope": "openid email profile",
+    "storageLabelClaim": "preferred_username",
+    "signingAlgorithm": "RS256",
+    "autoRegister": true,
+    "autoLaunch": true,
+    "buttonText": "Login with Authentik"
+  },
+  "passwordLogin": {
+    "enabled": false
+  }
+}
