@@ -1,0 +1,20 @@
+version: 2
+updates:
+  - package-ecosystem: "terraform"
+    directories:
+      - "/apps/cloudflared/terraform"
+      - "/terraform"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "docker"
+    directory: "/apps/nextcloud"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "docker-compose"
+    directory: "/apps/*"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
