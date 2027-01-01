@@ -1,5 +1,5 @@
 host_user: ubuntu
-host_app_dir: /var/server/leon/apps
+host_app_dir: /var/server/anton/apps
 host_data_dir: /mnt/data
 enabled_apps:
   - uptime-kuma

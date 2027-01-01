@@ -1,0 +1,104 @@
+---
+- name: Sync Uptime Kuma Monitors
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files:
+    - vars/uptime_kuma_monitors.yml
+
+  vars:
+    kuma_url: "{{ lookup('env', 'KUMA_URL') }}"
+    kuma_user: "{{ lookup('env', 'KUMA_USER') }}"
+    kuma_password: "{{ lookup('env', 'KUMA_PASSWORD') }}"
+    domain_1: "{{ lookup('env', 'DOMAIN_1') }}"
+    domain_2: "{{ lookup('env', 'DOMAIN_2') }}"
+    anton_host_ip: "{{ lookup('env', 'ANTON_HOST_IP') }}"
+    orion_host_ip: "{{ lookup('env', 'ORION_HOST_IP') }}"
+    shenron_host_ip: "{{ lookup('env', 'SHENRON_HOST_IP') }}"
+    uptime_kuma_port: "{{ lookup('env', 'UPTIME_KUMA_PORT') | default('3001', true) }}"
+    include_disabled: false
+
+  module_defaults:
+    group/mrmeganova.uptime_kuma.uptime_kuma:
+      api_url: "{{ kuma_url }}"
+      api_username: "{{ kuma_user }}"
+      api_password: "{{ kuma_password }}"
+
+  tasks:
+    - name: Validate required environment variables
+      ansible.builtin.assert:
+        that:
+          - kuma_url | length > 0
+          - kuma_user | length > 0
+          - kuma_password | length > 0
+          - domain_1 | length > 0
+          - domain_2 | length > 0
+          - anton_host_ip | length > 0
+          - orion_host_ip | length > 0
+          - shenron_host_ip | length > 0
+        fail_msg: >-
+          Export KUMA_URL, KUMA_USER, KUMA_PASSWORD, DOMAIN_1, DOMAIN_2,
+          ANTON_HOST_IP, ORION_HOST_IP, and SHENRON_HOST_IP before running
+          (or pass them with -e).
+        quiet: true
+
+    - name: Ensure Uptime Kuma monitor groups exist
+      mrmeganova.uptime_kuma.monitor:
+        name: "{{ item.name }}"
+        type: group
+        interval: "{{ uptime_kuma_monitor_defaults.interval }}"
+        retry_interval: "{{ uptime_kuma_monitor_defaults.retry_interval }}"
+        retries: "{{ uptime_kuma_monitor_defaults.retries }}"
+      loop: "{{ uptime_kuma_monitor_groups }}"
+      loop_control:
+        label: "{{ item.name }}"
+      when: >-
+        (include_disabled | bool)
+        or (item.monitors | selectattr('enabled', 'undefined') | list | length > 0)
+        or (item.monitors | selectattr('enabled', 'defined') | selectattr('enabled', 'equalto', true) | list | length > 0)
+      register: uptime_kuma_group_results
+
+    - name: Map monitor group names to Uptime Kuma IDs
+      ansible.builtin.set_fact:
+        uptime_kuma_group_ids: >-
+          {{
+            uptime_kuma_group_ids | default({})
+            | combine({item.item.name: item.monitor_id})
+          }}
+      loop: "{{ uptime_kuma_group_results.results }}"
+      loop_control:
+        label: "{{ item.item.name }}"
+      when:
+        - item.monitor_id is defined
+        - item.monitor_id is not none
+
+    - name: Ensure Uptime Kuma monitors exist
+      mrmeganova.uptime_kuma.monitor:
+        name: "{{ item.1.name }}"
+        type: "{{ item.1.type }}"
+        url: "{{ item.1.url | default(omit) }}"
+        hostname: "{{ item.1.hostname | default(omit) }}"
+        port: "{{ item.1.port | int if item.1.port is defined else omit }}"
+        interval: "{{ item.1.interval | default(uptime_kuma_monitor_defaults.interval) }}"
+        retry_interval: "{{ item.1.retry_interval | default(uptime_kuma_monitor_defaults.retry_interval) }}"
+        retries: "{{ item.1.retries | default(uptime_kuma_monitor_defaults.retries) }}"
+        settings: >-
+          {{
+            (
+              {'parent': (uptime_kuma_group_ids | default({}))[item.0.name]}
+              if item.0.name in (uptime_kuma_group_ids | default({}))
+              else {}
+            )
+            | combine(
+              {
+                'accepted_statuscodes': item.1.accepted_statuscodes
+                | default(uptime_kuma_monitor_defaults.accepted_statuscodes)
+              }
+              if item.1.type == 'http'
+              else {}
+            )
+          }}
+      loop: "{{ uptime_kuma_monitor_groups | subelements('monitors') }}"
+      loop_control:
+        label: "{{ item.0.name }} / {{ item.1.name }}"
+      when: (item.1.enabled | default(true) | bool) or (include_disabled | bool)
