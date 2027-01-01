@@ -1,0 +1,13 @@
+services:
+  uptime-kuma:
+    image: louislam/uptime-kuma:2.5.13
+    container_name: uptime-kuma
+    restart: unless-stopped
+    environment:
+      TZ: ${HOST_TZ}
+    volumes:
+      - ${UPTIME_KUMA_DATA_MOUNT_DIR}:/app/data
+    ports:
+      - ${UPTIME_KUMA_PORT}:3001
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

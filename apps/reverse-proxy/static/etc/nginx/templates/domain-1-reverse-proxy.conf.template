@@ -731,3 +731,18 @@ server {
   }
 }
 
+server {
+  listen 443 ssl;
+  listen [::]:443 ssl;
+  server_name uptime.${DOMAIN_1};
+
+  ssl_certificate /etc/nginx/ssl/live/uptime.${DOMAIN_1}/fullchain.pem;
+  ssl_certificate_key /etc/nginx/ssl/live/uptime.${DOMAIN_1}/privkey.pem;
+
+  location / {
+    proxy_pass http://${UPTIME_KUMA_HOST}:${UPTIME_KUMA_PORT};
+    include snippets/header-params.conf;
+    include snippets/websocket.conf;
+  }
+}
+

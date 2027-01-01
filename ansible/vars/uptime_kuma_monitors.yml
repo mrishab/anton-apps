@@ -1,0 +1,273 @@
+---
+# Declarative Uptime Kuma monitor definitions for all anton-apps hosts and services.
+# Applied idempotently by: make sync-monitors (ansible/uptime_kuma_monitors.yml)
+#
+# Notes:
+# - Protected apps behind Authentik/Cloudflare Access return HTTP 302 redirects,
+#   so accepted_statuscodes defaults to ["200-399"] for HTTP checks.
+# - Apps disabled across all hosts are included with `enabled: false`; pass
+#   `INCLUDE_DISABLED=1 make sync-monitors` or flip `enabled: true` when enabling.
+
+uptime_kuma_monitor_defaults:
+  interval: 60
+  retry_interval: 60
+  retries: 2
+  accepted_statuscodes: ["200-399"]
+
+uptime_kuma_monitor_groups:
+  # ───────────────────────────────────────────────────────────────────────────
+  # Anton — Production Apps (ansible/host_vars/anton.yml)
+  # ───────────────────────────────────────────────────────────────────────────
+  - name: "Anton — Production"
+    monitors:
+      - name: "AFFiNE"
+        type: http
+        url: "https://affine.{{ domain_1 }}"
+      - name: "Authentik"
+        type: http
+        url: "https://auth.{{ domain_1 }}/-/health/ready/"
+        accepted_statuscodes: ["200-299"]
+      - name: "cAdvisor (anton)"
+        type: http
+        url: "http://{{ anton_host_ip }}:8383/healthz"
+        accepted_statuscodes: ["200-299"]
+      - name: "Deluge"
+        type: http
+        url: "https://deluge.{{ domain_1 }}"
+      - name: "DockOVPN (Web UI)"
+        type: http
+        url: "https://ovpn.{{ domain_1 }}"
+      - name: "Duplicati"
+        type: http
+        url: "https://duplicati.{{ domain_1 }}"
+      - name: "FlareSolverr"
+        type: http
+        url: "http://{{ anton_host_ip }}:8191/health"
+        accepted_statuscodes: ["200-299"]
+      - name: "Ghost (Public Blog)"
+        type: http
+        url: "https://blog.{{ domain_2 }}"
+      - name: "Ghost (Admin)"
+        type: http
+        url: "https://ghost.{{ domain_1 }}/ghost"
+      - name: "Grafana"
+        type: http
+        url: "https://grafana.{{ domain_1 }}/api/health"
+      - name: "Hermes"
+        type: http
+        url: "https://hermes.{{ domain_1 }}"
+      - name: "Immich"
+        type: http
+        url: "https://immich.{{ domain_1 }}/api/server/ping"
+        accepted_statuscodes: ["200-299"]
+      - name: "Kokoro TTS"
+        type: http
+        url: "https://kokoro-tts.{{ domain_1 }}"
+      - name: "Sonarr"
+        type: http
+        url: "https://sonarr.{{ domain_1 }}"
+      - name: "Radarr"
+        type: http
+        url: "https://radarr.{{ domain_1 }}"
+      - name: "Lidarr"
+        type: http
+        url: "https://lidarr.{{ domain_1 }}"
+      - name: "Bazarr"
+        type: http
+        url: "https://bazarr.{{ domain_1 }}"
+      - name: "Nextcloud"
+        type: http
+        url: "https://nextcloud.{{ domain_1 }}/status.php"
+        accepted_statuscodes: ["200-299"]
+      - name: "Ombi"
+        type: http
+        url: "https://ombi.{{ domain_1 }}"
+      - name: "OpenReader"
+        type: http
+        url: "https://openreader.{{ domain_1 }}"
+      - name: "Plex"
+        type: http
+        url: "https://plex.{{ domain_1 }}/identity"
+        accepted_statuscodes: ["200-299"]
+      - name: "Prowlarr"
+        type: http
+        url: "https://prowlarr.{{ domain_1 }}"
+      - name: "Reverse Proxy (anton)"
+        type: http
+        url: "https://{{ domain_1 }}"
+      - name: "Nginx Exporter (anton)"
+        type: http
+        url: "http://{{ anton_host_ip }}:9113/metrics"
+        accepted_statuscodes: ["200-299"]
+      - name: "SonarQube"
+        type: http
+        url: "https://sonarqube.{{ domain_1 }}/api/system/status"
+
+  # ───────────────────────────────────────────────────────────────────────────
+  # Orion — Storage & Monitoring (ansible/host_vars/orion.yml)
+  # ───────────────────────────────────────────────────────────────────────────
+  - name: "Orion"
+    monitors:
+      - name: "cAdvisor (orion)"
+        type: http
+        url: "http://{{ orion_host_ip }}:8383/healthz"
+        accepted_statuscodes: ["200-299"]
+      - name: "Prometheus (orion)"
+        type: http
+        url: "http://{{ orion_host_ip }}:9090/-/healthy"
+        accepted_statuscodes: ["200-299"]
+      - name: "Alertmanager (orion)"
+        type: http
+        url: "http://{{ orion_host_ip }}:9093/-/healthy"
+        accepted_statuscodes: ["200-299"]
+      - name: "SFTPGo"
+        type: http
+        url: "https://sftpgo.{{ domain_1 }}"
+
+  # ───────────────────────────────────────────────────────────────────────────
+  # Shenron — DNS & Monitoring (ansible/host_vars/shenron.yml)
+  # ───────────────────────────────────────────────────────────────────────────
+  - name: "Shenron"
+    monitors:
+      - name: "AdGuard Home"
+        type: http
+        url: "https://adguardhome.{{ domain_1 }}"
+      - name: "AdGuard DNS (shenron)"
+        type: port
+        hostname: "{{ shenron_host_ip }}"
+        port: 53
+      - name: "cAdvisor (shenron)"
+        type: http
+        url: "http://{{ shenron_host_ip }}:8383/healthz"
+        accepted_statuscodes: ["200-299"]
+
+  # ───────────────────────────────────────────────────────────────────────────
+  # Leon — Monitoring Host (anton-monitoring)
+  # ───────────────────────────────────────────────────────────────────────────
+  - name: "Leon — Monitoring Host"
+    monitors:
+      - name: "Uptime Kuma"
+        type: http
+        url: "http://127.0.0.1:{{ uptime_kuma_port }}"
+      - name: "Node Exporter (leon)"
+        type: http
+        url: "http://host.docker.internal:9100/metrics"
+        accepted_statuscodes: ["200-299"]
+
+  # ───────────────────────────────────────────────────────────────────────────
+  # Optional / Currently Disabled Apps in anton-apps
+  # ───────────────────────────────────────────────────────────────────────────
+  - name: "Disabled Apps"
+    monitors:
+      - name: "Airflow"
+        enabled: false
+        type: http
+        url: "https://airflow.{{ domain_1 }}"
+      - name: "BentoPDF"
+        enabled: false
+        type: http
+        url: "https://bentopdf.{{ domain_1 }}"
+      - name: "Calibre"
+        enabled: false
+        type: http
+        url: "https://calibre.{{ domain_1 }}"
+      - name: "Calibre-Web"
+        enabled: false
+        type: http
+        url: "https://calibre-web.{{ domain_1 }}"
+      - name: "code-server"
+        enabled: false
+        type: http
+        url: "https://vscode.{{ domain_1 }}"
+      - name: "EPG"
+        enabled: false
+        type: http
+        url: "https://epg.{{ domain_1 }}"
+      - name: "FreshRSS"
+        enabled: false
+        type: http
+        url: "https://rss.{{ domain_1 }}"
+      - name: "Homarr"
+        enabled: false
+        type: http
+        url: "https://homarr.{{ domain_1 }}"
+      - name: "Jellyfin"
+        enabled: false
+        type: http
+        url: "https://jellyfin.{{ domain_1 }}"
+      - name: "Jenkins"
+        enabled: false
+        type: http
+        url: "https://jenkins.{{ domain_1 }}/login"
+      - name: "Jupyter"
+        enabled: false
+        type: http
+        url: "https://jupyter.{{ domain_1 }}"
+      - name: "Kibana"
+        enabled: false
+        type: http
+        url: "https://kibana.{{ domain_1 }}"
+      - name: "LazyLibrarian"
+        enabled: false
+        type: http
+        url: "https://lazylibrarian.{{ domain_1 }}"
+      - name: "Metabase"
+        enabled: false
+        type: http
+        url: "https://metabase.{{ domain_1 }}"
+      - name: "n8n"
+        enabled: false
+        type: http
+        url: "https://n8n.{{ domain_1 }}"
+      - name: "Nexus"
+        enabled: false
+        type: http
+        url: "https://nexus.{{ domain_1 }}"
+      - name: "NZBGet"
+        enabled: false
+        type: http
+        url: "https://nzbget.{{ domain_1 }}"
+      - name: "Ollama"
+        enabled: false
+        type: http
+        url: "https://ollama.{{ domain_1 }}"
+      - name: "Open WebUI"
+        enabled: false
+        type: http
+        url: "https://open-webui.{{ domain_1 }}"
+      - name: "pgAdmin"
+        enabled: false
+        type: http
+        url: "https://pgadmin.{{ domain_1 }}"
+      - name: "Postiz"
+        enabled: false
+        type: http
+        url: "https://postiz.{{ domain_1 }}"
+      - name: "Registry"
+        enabled: false
+        type: http
+        url: "https://registry.{{ domain_1 }}"
+      - name: "Stirling-PDF"
+        enabled: false
+        type: http
+        url: "https://stirlingpdf.{{ domain_1 }}"
+      - name: "Tautulli"
+        enabled: false
+        type: http
+        url: "https://tautulli.{{ domain_1 }}"
+      - name: "Threadfin"
+        enabled: false
+        type: http
+        url: "https://threadfin.{{ domain_1 }}"
+      - name: "UpSnap"
+        enabled: false
+        type: http
+        url: "https://upsnap.{{ domain_1 }}"
+      - name: "Vikunja"
+        enabled: false
+        type: http
+        url: "https://vikunja.{{ domain_1 }}"
+      - name: "Wiki.js"
+        enabled: false
+        type: http
+        url: "https://wikijs.{{ domain_1 }}"

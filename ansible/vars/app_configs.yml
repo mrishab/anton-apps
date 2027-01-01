@@ -626,6 +626,12 @@ app_configs:
           owner: "{{ primary_owner }}",
           group: "{{ primary_owner }}",
         }
+  uptime-kuma:
+    ports:
+      - { port: 3001, proto: any }
+    restart_on_deploy: true
+    dirs:
+      - { path: "{{ host_data_dir }}/uptime-kuma/data" }
   wikijs:
     ports:
       - { port: 3123, proto: any }

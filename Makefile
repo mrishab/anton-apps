@@ -1,4 +1,4 @@
-.PHONY: deploy setup restart stop start ping check-nvidia dry-run system-setup
+.PHONY: deploy setup restart stop start ping check-nvidia dry-run system-setup sync-monitors
 
 # Target environment (defaults to anton-dev)
 TARGET ?= anton-dev
@@ -36,3 +36,6 @@ ping:
 
 check-nvidia:
 	ansible all -i $(INVENTORY) -a "nvidia-smi" --become
+
+sync-monitors:
+	ansible-playbook ansible/uptime_kuma_monitors.yml $(if $(INCLUDE_DISABLED),-e "include_disabled=true",)
